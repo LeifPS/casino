@@ -520,3 +520,6 @@ input { font: inherit; }
 /* LGH-Logo klein in der Lobby-Fußzeile */
 .lgh-marke { display: inline-flex; align-items: center; gap: 8px; opacity: .7; }
 .lgh-marke img { height: 22px; }
+/* Countdown mittig unter dem Tischtitel (überlappt nicht mehr die Knöpfe oben rechts) */
+.countdown-ring { left: 50%; right: auto; top: calc(var(--sicher-oben) + 66px); transform: translateX(-50%); text-align: center; }
+.countdown-ring .bar { margin: 4px auto 0 !important; }
