@@ -15,7 +15,7 @@ function balken(p, t) { const b = $('#laden .ladebalken i'); if (b) b.style.widt
 async function anmelden() {
   const ausweis = await hubAusweis();
   if (ausweis) {
-    try { const r = await api('POST', '/api/hub', { ausweis }); sitzungSetzen(r.token); return; } catch (e) { }
+    try { const r = await api('POST', '/api/hub', { ausweis }); sitzungSetzen(r.token); return; } catch (e) { console.warn('[Casino] Hub-Anmeldung fehlgeschlagen', e.message, e.status); }
   }
   if (hatSitzung()) {
     try { await laden(); return; } catch (e) { if (e.status === 401) sitzungSetzen(null); else throw e; }

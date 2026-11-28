@@ -27,7 +27,7 @@ export default {
         const b = await body(request);
         if (!env.HUB || typeof b.ausweis !== 'string' || !/^[0-9a-f]{64}$/.test(b.ausweis)) return fehler(400, 'ausweis');
         const r = await env.HUB.fetch('https://hub.leifps.de/api/ausweis/pruefen', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: b.ausweis, spiel: 'casino' }) });
-        if (!r.ok) return fehler(401, 'ausweis');
+        if (!r.ok) return antwort({ fehler: 'ausweis', hub: r.status }, 401);
         const nutzer = await r.json();
         if (!nutzer || !nutzer.id) return fehler(401, 'ausweis');
         return antwort(await K.hubAnmelden(db, nutzer));
