@@ -2,6 +2,7 @@
 import * as R from '../spiele/blackjack.js';
 import * as K from '../konto.js';
 import { zufall, zufallInt } from '../spiele/karten.js';
+import { schoenerBetrag, logZufall } from '../bots.js';
 
 const WETT_ZEIT = 15000, ZUG_ZEIT = 15000, VERS_ZEIT = 6000;
 const schlaf = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -16,6 +17,8 @@ export class BlackjackSteuerung {
   botZiel() { return [2, 3]; }
   freiLassen() { return 1; }
   mindestChips() { return this.s.max; }
+  // Chips eines Bots passend zum Tisch: mal knapp, mal viel – wie bei echten Spielern an diesem Tisch
+  botChips(b) { return Math.round(logZufall(this.s.min * 25, this.s.max * 40) / this.s.min) * this.s.min; }
   darfGehen(p) { if (this.phase === 'wetten' || this.phase === 'warten') return true; const r = this.r[p]; return !r || !r.haende; }
   async vorGehen(p, s) {
     const r = this.r[p];
@@ -87,12 +90,22 @@ export class BlackjackSteuerung {
   botSetzt(i) {
     const s = this.t.plaetze[i];
     if (!s || s.typ !== 'bot' || this.phase !== 'wetten') return;
-    if (zufall() < 0.12) return; // setzt diese Runde aus
-    const stufen = [1, 1, 2, 2, 3, 5, 10].map((f) => f * this.s.min).filter((b) => b <= this.s.max);
+    const pe = s.pers;
+    if (zufall() < 0.04 + (1 - pe.locker) * 0.12) return; // setzt diese Runde aus
+    if (s.chips < this.s.min) return;
+    // Einsatz = variabler Anteil der eigenen Chips: Vorsichtige 1–3 %, Zocker bis über 10 %, nach Verlust/Gewinn schwankend
+    let anteil = (0.008 + pe.risiko * 0.09) * (0.6 + zufall() * 0.9) * (1 + (pe.tilt || 0) * 0.8);
+    if (s.serie > 1 && pe.risiko > 0.5) anteil *= 1.3;            // läuft gut: höher
+    if (s.serie < -2 && pe.ruhe > 0.6) anteil *= 0.7;            // läuft schlecht: vorsichtiger
+    let haupt = s.letzterEinsatz && zufall() < 0.45 ? s.letzterEinsatz : schoenerBetrag(s.chips * anteil, this.s.min, this.s.max);
+    if (zufall() < pe.risiko * 0.05) haupt = this.s.max;           // ab und zu volles Risiko
+    haupt = Math.min(haupt, this.s.max, Math.floor(s.chips / this.s.min) * this.s.min);
+    if (haupt < this.s.min) return;
     const r = this.r[i] = this.r[i] || {};
-    r.haupt = stufen[zufallInt(stufen.length)] * (s.pers.aggro > 0.7 && zufall() < 0.3 ? 2 : 1);
-    r.haupt = Math.min(r.haupt, this.s.max);
-    if (zufall() < 0.25) r.paare = this.s.min; if (zufall() < 0.2) r.drei = this.s.min;
+    r.haupt = haupt; s.letzterEinsatz = haupt;
+    const neben = () => schoenerBetrag(haupt * (0.1 + zufall() * 0.25), this.s.min, this.s.max);
+    if (zufall() < 0.08 + pe.risiko * 0.3 && s.chips > haupt * 3) r.paare = neben();
+    if (zufall() < 0.06 + pe.risiko * 0.25 && s.chips > haupt * 3) r.drei = neben();
     s.chips -= r.haupt + (r.paare || 0) + (r.drei || 0);
     r.bereit = true;
     this.t.senden([{ t: 'gesetzt', platz: i }]);
@@ -218,9 +231,16 @@ export class BlackjackSteuerung {
           let a;
           if (!sitz || sitz.typ === 'bot') {
             this.ende = 0; this.t.senden([{ t: 'dran', platz: p, hand: h }]);
-            await schlaf(700 + zufall() * 1300);
+            const pe = sitz ? sitz.pers : { tempo: 1, fehler: 0.05, risiko: 0.5 };
+            const summe = R.wert(hand.karten).summe;
+            await schlaf((600 + zufall() * 1300 + (summe >= 12 && summe <= 16 ? 900 : 0)) * pe.tempo);
             a = R.grundstrategie(hand, this.croupier[0], erlaubt);
-            if (zufall() < 0.06 && a !== 'teilen') a = erlaubt.includes('stehen') && R.wert(hand.karten).summe > 13 ? 'stehen' : 'ziehen';
+            // Menschen weichen von der Grundstrategie ab: Vorsichtige bleiben öfter stehen, Zocker ziehen/verdoppeln mehr
+            if (zufall() < pe.fehler && a !== 'teilen') {
+              if (summe >= 12 && summe <= 16) a = pe.risiko > 0.55 ? 'ziehen' : 'stehen';
+              else if (erlaubt.includes('verdoppeln') && summe >= 8 && summe <= 11 && pe.risiko < 0.4) a = 'ziehen';
+            }
+            if (a === 'verdoppeln' && sitz && sitz.chips < hand.einsatz) a = 'ziehen';
           } else {
             this.ende = Date.now() + (sitz.weg ? 1500 : ZUG_ZEIT);
             this.t.senden([{ t: 'dran', platz: p, hand: h }]);
@@ -305,9 +325,12 @@ export class BlackjackSteuerung {
         if (netto >= this.s.min * 10) this.t.botReaktion('grossGewinn', 0.55, 1500);
       } else if (sitz) {
         sitz.chips += zahlung;
+        sitz.serie = netto > 0 ? Math.max(1, (sitz.serie || 0) + 1) : netto < 0 ? Math.min(-1, (sitz.serie || 0) - 1) : 0;
+        sitz.pers.tilt = (sitz.pers.tilt || 0) * 0.85 + (netto < -sitz.chips * 0.15 ? (1 - sitz.pers.ruhe) * 0.5 : 0);
         if (netto > 0 && zufall() < 0.25) this.t.botReaktion('gewonnen', 0.6, 1000, p);
         else if (netto < -this.s.min * 4) this.t.botReaktion('verloren', 0.5, 1000, p);
-        if (sitz.chips < this.s.min * 3) sitz.chips += Math.round(this.s.max * (3 + zufall() * 10)); // Bot kauft nach
+        // wenig übrig: manche hören auf, andere holen Nachschub
+        if (sitz.chips < this.s.min * 4) { if (zufall() < 0.5) sitz.gehtGleich = true; else sitz.chips += this.botChips(); }
       }
     }
     this.ende = Date.now() + 4200;
@@ -323,6 +346,7 @@ export class BlackjackSteuerung {
       const s = this.t.plaetze[i];
       if (s && s.typ === 'mensch' && s.weg) { this.r = {}; await this.t.platzFrei(i); }
     }
+    for (let i = 0; i < this.t.plaetze.length; i++) { const s = this.t.plaetze[i]; if (s && s.typ === 'bot' && s.gehtGleich) this.t.botGeht(i); }
     this.r = {};
     this.t.botsWechsel();
   }

@@ -15,7 +15,26 @@ export class PokerSteuerung {
   botZiel() { return [4, 5]; }
   freiLassen() { return 1; }
   mindestChips() { return this.s.maxBuy; }
-  botChips(b) { return Math.round(this.s.minBuy + zufall() * (this.s.maxBuy - this.s.minBuy) * 1.3 / this.s.bb) * this.s.bb; }
+  // Bots kaufen sich ein wie Menschen: nie mehr als das Maximum, oft genau das Maximum, sonst unterschiedlich viel
+  botChips(b) {
+    const { minBuy: mi, maxBuy: ma, bb } = this.s, r = zufall();
+    const v = r < 0.42 ? ma : r < 0.72 ? mi + zufall() * (ma - mi) : r < 0.86 ? mi * (1 + zufall() * 0.35) : ma * (0.5 + zufall() * 0.45);
+    return Math.min(ma, Math.max(mi, Math.round(v / bb) * bb));
+  }
+  // Spieler verlässt mitten in der Hand: Hand wird aufgegeben, der Rest-Stack sofort gutgeschrieben
+  async verlassenImSpiel(p) {
+    const s = this.t.plaetze[p]; if (!s || s.typ !== 'mensch' || s.ausgezahlt) return;
+    // wer schon all-in ist, kann noch gewinnen: dann wird erst nach der Hand ausgezahlt
+    if (s.allin || !this.hand || this.hand.fertig) return;
+    s.autoFold = true;
+    if (this.warte && this.warte.p === p) this.warte.fertig({ typ: 'fold' });
+    const stack = s.stack ?? s.chips;
+    s.ausgezahlt = true;
+    if (stack > 0) await K.gutschrift(this.t.db, s.id, stack);
+    s.stack = 0; s.chips = 0;
+    this.t.offenSetzen(s.id, 0);
+    this.t.anSpieler(s.id, { t: 'ausgezahlt', betrag: stack });
+  }
   imHand(p) { const h = this.hand; return h && !h.fertig && h.istDabei(p) && !this.t.plaetze[p]?.gefoldet; }
   darfGehen(p) { return !this.imHand(p); }
 
@@ -33,7 +52,7 @@ export class PokerSteuerung {
     return true;
   }
   async vorGehen(p, s) {
-    if (s.typ !== 'mensch') return;
+    if (s.typ !== 'mensch' || s.ausgezahlt) return;
     const stack = s.stack ?? s.chips;
     if (stack > 0) await K.gutschrift(this.t.db, s.id, stack);
     this.t.offenSetzen(s.id, 0);
@@ -97,11 +116,14 @@ export class PokerSteuerung {
       if (!s || s.typ === 'bot') {
         this.ende = 0; this.t.senden([]);
         const o = h.optionen(p);
-        const gross = o && o.mitgehen > h.bb * 6;
-        await schlaf(900 + zufall() * (gross ? 3500 : 2000));
+        // Bedenkzeit wie bei Menschen: je nach Tempo, große Entscheidungen dauern länger, manchmal sehr lange
+        const gross = o && (o.mitgehen > h.bb * 6 || o.mitgehen > (s?.stack || 0) * 0.3);
+        let warte = (700 + zufall() * (gross ? 3800 : 1700)) * (s?.pers.tempo || 1);
+        if (zufall() < (gross ? 0.12 : 0.03)) warte += 4000 + zufall() * 6000;
+        await schlaf(Math.min(14000, warte));
         a = s ? botEntscheidung(h, p, s.pers) : { typ: 'fold' };
       } else {
-        const zeit = s.weg ? 1000 : ZUG_ZEIT;
+        const zeit = s.autoFold ? 0 : s.weg ? 1000 : ZUG_ZEIT;
         this.ende = Date.now() + zeit;
         this.t.senden([{ t: 'dran', platz: p }]);
         a = await new Promise((res) => {
@@ -109,6 +131,7 @@ export class PokerSteuerung {
           this.warte = { p, fertig: (x) => { clearTimeout(to); res(x); } };
         });
         this.warte = null;
+        if (s.autoFold) a = { typ: 'fold' };
         if (!a) { s.timeouts = (s.timeouts || 0) + 1; a = { typ: 'check' }; if (s.timeouts >= 2) s.sitzAusNachHand = true; }
         else s.timeouts = 0;
       }
@@ -137,13 +160,18 @@ export class PokerSteuerung {
       const s = this.t.plaetze[i]; if (!s) continue;
       const gew = e.gewinne[i] || 0, netto = gew - s.gesamt;
       if (s.typ === 'mensch') {
-        this.t.offenSetzen(s.id, s.stack);
+        if (!s.ausgezahlt) this.t.offenSetzen(s.id, s.stack);
         const sd = e.haende.find((x) => x.platz === i);
         const kat = sd ? kategorie(sd.wert) : -1;
         const felder = { pk_h: 1, pk_p: netto > 0 ? 1 : 0, pk_d: e.showdown && netto > 0 && kat >= 3 ? 1 : 0, pk_rf: e.showdown && netto > 0 && sd && sd.name === 'Royal Flush' ? 1 : 0 };
         this.t.ereignis(s.id, { einsatz: s.gesamt, netto, felder, best: e.showdown && netto > 0 && kat >= 0 ? kat : undefined });
-      } else if (netto > h.bb * 30) this.t.botReaktion('gewonnen', 0.5, 900, i);
-      else if (netto < -h.bb * 30) this.t.botReaktion('verloren', 0.55, 900, i);
+      } else {
+        // Stimmung: nach großen Verlusten spielen manche lockerer ("Tilt"), das legt sich wieder
+        s.pers.tilt = (s.pers.tilt || 0) * 0.8;
+        if (netto < -h.bb * 35) s.pers.tilt = Math.min(1, s.pers.tilt + (1 - s.pers.ruhe) * 0.8);
+        if (netto > h.bb * 30) this.t.botReaktion('gewonnen', 0.5, 900, i);
+        else if (netto < -h.bb * 30) this.t.botReaktion('verloren', 0.55, 900, i);
+      }
     }
     const grosser = Object.entries(e.gewinne).find(([i, g]) => g > h.bb * 40);
     if (grosser) this.t.botReaktion('grossGewinn', 0.5, 1800);
@@ -156,8 +184,16 @@ export class PokerSteuerung {
         if (s.weg || s.aufstehen) { await this.t.platzFrei(i); continue; }
         if (s.sitzAusNachHand) { s.sitzAus = true; s.sitzAusNachHand = false; this.t.anSpieler(s.id, { t: 'hinweis', text: 'Du setzt aus. Tippe auf „Weiterspielen“, um wieder mitzuspielen.' }); }
         if (s.stack <= 0) { this.t.anSpieler(s.id, { t: 'pleite_tisch' }); await this.t.platzFrei(i); }
-      } else if (s.stack < this.s.bb * 8 || zufall() < 0.04) {
-        this.t.botGeht(i);
+      } else {
+        // Bots verhalten sich wie Spieler: nachkaufen, aufstocken, mit Gewinn gehen oder nach einer Pleite aufhören
+        const ma = this.s.maxBuy;
+        if (s.stack < this.s.bb * 8) {
+          if (zufall() < 0.55 + s.pers.risiko * 0.3) { s.stack = this.botChips(); s.chips = s.stack; s.nachgekauft = (s.nachgekauft || 0) + 1; }
+          else { this.t.botGeht(i); continue; }
+          if (s.nachgekauft > 2 && zufall() < 0.5) { this.t.botGeht(i); continue; }
+        } else if (s.stack < ma * 0.45 && zufall() < 0.18 * (1 - s.pers.ruhe * 0.5)) { s.stack = Math.min(ma, Math.max(s.stack, this.botChips())); s.chips = s.stack; }
+        const gewinn = s.stack > ma * 2.2 && zufall() < 0.06;
+        if (gewinn || zufall() < 0.025) this.t.botGeht(i);
       }
     }
     this.hand = null;

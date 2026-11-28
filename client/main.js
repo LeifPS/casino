@@ -30,7 +30,9 @@ function zurLobby() {
   if (lobbyWeg) lobbyWeg();
   lobbyWeg = lobbyZeigen(wurzel);
   musik('lobby');
+  // Gewinne aus einer Runde, die nach dem Verlassen noch zu Ende lief, kommen etwas später an
   laden().catch(() => { });
+  for (const ms of [2500, 8000, 20000]) setTimeout(() => { if (!tisch) laden().catch(() => { }); }, ms);
 }
 function tischOeffnen(id) {
   if (lobbyWeg) { lobbyWeg(); lobbyWeg = null; }

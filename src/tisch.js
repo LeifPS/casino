@@ -1,7 +1,7 @@
 // Ein Tisch = ein Durable Object. Verwaltet Verbindungen, Plätze, Chat und Mitspieler; die Spielregeln liegen in den Steuerungen.
 import { tischInfo } from './tische.js';
 import * as K from './konto.js';
-import { BOTS, botNachId, freierBot, satz, natuerlich, antwortAuf } from './bots.js';
+import { BOTS, botNachId, freierBot, satz, natuerlich, antwortAuf, persKopie } from './bots.js';
 import { zufall, zufallInt } from './spiele/karten.js';
 import { BlackjackSteuerung } from './tische/bj.js';
 import { RouletteSteuerung } from './tische/rl.js';
@@ -104,7 +104,10 @@ export class Tisch {
   aufstehen(ws) {
     const v = this.verb.get(ws); if (!v) return;
     const p = this.platzVon(v.sid); if (p < 0) return;
-    if (!this.st.darfGehen(p)) { this.plaetze[p].weg = true; this.plaetze[p].aufstehen = true; this.senden([]); return; }
+    if (!this.st.darfGehen(p)) {
+      // Mitten in der Runde: was nicht mehr im Spiel ist, sofort auszahlen (Poker: Hand wird aufgegeben)
+      if (this.st.verlassenImSpiel) this.st.verlassenImSpiel(p);
+      this.plaetze[p].weg = true; this.plaetze[p].aufstehen = true; this.senden([]); return; }
     this.platzFrei(p);
   }
   async platzFrei(p) {
@@ -192,7 +195,7 @@ export class Tisch {
     const b = freierBot(belegt, this.st.mindestChips ? this.st.mindestChips() : 0);
     if (!b) return;
     const chips = this.st.botChips ? this.st.botChips(b) : Math.round(b.basisChips * (0.6 + zufall() * 0.8) / 100) * 100;
-    this.plaetze[p] = { typ: 'bot', id: b.id, name: b.name, av: b.av, level: b.level, land: b.land, chips, pers: b.pers };
+    this.plaetze[p] = { typ: 'bot', id: b.id, name: b.name, av: b.av, level: b.level, land: b.land, chips, pers: persKopie(b) };
     return this.plaetze[p];
   }
   botsAuffuellen(still = false) {

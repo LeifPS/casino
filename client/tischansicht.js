@@ -100,7 +100,7 @@ export class TischAnsicht {
     if (m.t === 'konto') return kontoNeuigkeit(m);
     if (m.t === 'hinweis') { toast(m.text); if (m.pleite) setTimeout(() => chipsDialog(), 600); return; }
     if (m.t === 'pleite_tisch') { toast('Deine Chips am Tisch sind aufgebraucht.'); return; }
-    if (m.t === 'ausgezahlt') { if (m.betrag) toast(fmt(m.betrag) + ' Chips zurück auf dein Konto', 'gruen'); return; }
+    if (m.t === 'ausgezahlt') { if (m.betrag) toast(fmt(m.betrag) + ' Chips zurück auf dein Konto', 'gruen'); if (this.beimGehen) this.beimGehen(); return; }
   }
 
   /* ---------- Plätze ---------- */
@@ -211,7 +211,11 @@ export class TischAnsicht {
   verlassen(sofort = false) {
     ton('klick');
     this.senden({ t: 'aufstehen' });
-    setTimeout(() => { this.aufraeumen(); this.zurLobby(); }, sofort ? 0 : 150);
+    // auf die Auszahlung warten, damit der Kontostand in der Lobby gleich stimmt
+    let fertig = false;
+    const weiter = () => { if (fertig) return; fertig = true; this.aufraeumen(); this.zurLobby(); };
+    this.beimGehen = () => setTimeout(weiter, 120);
+    setTimeout(weiter, sofort ? 0 : 900);
   }
   aufraeumen() {
     clearInterval(this.uhr);

@@ -285,43 +285,118 @@ export class Hand {
 
 /* ---------- Computergegner ----------
    Persönlichkeit: locker (0..1, wie viele Hände er spielt), aggro (0..1, wie oft er erhöht statt mitzugehen), bluff (0..1) */
-export function botEntscheidung(hand, i, pers) {
+// Perzentil einer Starthand unter allen 1326 Kombinationen (0 = schlechteste, 1 = Asse)
+let PERZ = null;
+function starthandPerzentil(a, b) {
+  if (!PERZ) { const v = []; for (let x = 0; x < 52; x++) for (let y = x + 1; y < 52; y++) v.push(starthandStaerke(x, y)); v.sort((p, q) => p - q); PERZ = v; }
+  const w = starthandStaerke(a, b);
+  let lo = 0, hi = PERZ.length; while (lo < hi) { const m = (lo + hi) >> 1; if (PERZ[m] < w) lo = m + 1; else hi = m; }
+  let hi2 = lo; while (hi2 < PERZ.length && PERZ[hi2] === w) hi2++;
+  return ((lo + hi2) / 2) / PERZ.length;
+}
+const klemm = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+
+// Entscheidung eines Computergegners. Jeder hat einen eigenen Stil (pers), schätzt seine Hand ungenau ein,
+// spielt mit größerem Stack größer und kann auch mit mittelguten Händen viel riskieren.
+export function botEntscheidung(hand, i, p0) {
   const o = hand.optionen(i);
   if (!o) return null;
-  const s = hand.p[i];
+  p0 = { locker: 0.5, aggro: 0.5, bluff: 0.2, risiko: 0.5, fehler: 0.05, ...p0 };
+  const t = p0.tilt || 0;
+  const pers = { ...p0, locker: klemm(p0.locker + t * 0.25), aggro: klemm(p0.aggro + t * 0.2), risiko: klemm(p0.risiko + t * 0.25), bluff: klemm(p0.bluff + t * 0.15) };
+  const s = hand.p[i], bb = hand.bb, r = zufall();
   const gegner = Math.max(1, hand.imSpiel().length - 1);
-  const zahlen = o.mitgehen;
-  const topf = o.topf;
-  let staerke;
-  if (hand.strasse === 0) {
-    const roh = starthandStaerke(s.karten[0], s.karten[1]);
-    staerke = Math.pow(roh, 0.85 + gegner * 0.08);
-  } else {
-    staerke = gewinnchance(s.karten, hand.board, Math.min(gegner, 4), 200);
-  }
-  const potOdds = zahlen > 0 ? zahlen / (topf + zahlen) : 0;
-  const lockerBonus = (pers.locker - 0.5) * 0.15;
-  const r = zufall();
-  const bb = hand.bb;
-  const erhoeheAuf = (faktor) => {
-    const basis = hand.strasse === 0 ? Math.max(bb * 3, o.hoechster * 3) : Math.max(bb * 2, topf * faktor);
-    return Math.round(Math.max(o.minAuf, Math.min(o.maxAuf, o.hoechster + basis)) / (bb / 2)) * (bb / 2);
+  const zahlen = o.mitgehen, topf = o.topf;
+  const stackBB = (s.stack + s.einsatz) / bb;
+  const runde = (x) => Math.round(x / (bb / 2)) * (bb / 2);
+  const klemmAuf = (x) => Math.max(o.minAuf, Math.min(o.maxAuf, runde(x)));
+  // Einsatzgröße: Anteil vom Topf je nach Stil, tiefe Stacks und Zocker setzen größer, ab und zu ein Overbet
+  const erhoehung = (anteil) => {
+    let auf;
+    if (hand.strasse === 0) {
+      const offen = o.hoechster <= bb;
+      const mult = offen ? 2.2 + pers.aggro * 1.2 + zufall() * 1.1 + (gegner > 3 ? 0.5 : 0) : 2.6 + zufall() * 1.2 + pers.risiko * 0.8;
+      auf = offen ? bb * mult : o.hoechster * mult;
+      if (zufall() < pers.risiko * 0.08) auf *= 1.8;
+    } else {
+      let f = anteil * (0.65 + pers.risiko * 0.8) * (0.8 + zufall() * 0.5);
+      if (stackBB > 150) f *= 1.15;
+      if (zufall() < pers.risiko * 0.12) f *= 1.9; // Overbet
+      auf = o.hoechster + Math.max(bb * 2, topf * f);
+    }
+    auf = klemmAuf(auf);
+    // wenn danach kaum etwas übrig bliebe: gleich alles
+    if (auf >= o.maxAuf * 0.82) return { typ: 'allin' };
+    return { typ: 'raise', auf };
   };
-  // Sehr starke Hand: erhöhen (manchmal langsam spielen)
-  if (staerke > 0.78 - lockerBonus) {
-    if (o.erhoehen && r < 0.55 + pers.aggro * 0.4) return { typ: r < 0.08 && staerke > 0.92 ? 'allin' : 'raise', auf: erhoeheAuf(0.6 + zufall() * 0.6) };
-    return { typ: o.checken ? 'check' : 'call' };
-  }
-  if (staerke > 0.55 - lockerBonus) {
-    if (o.erhoehen && r < pers.aggro * 0.45 && zahlen < s.stack * 0.3) return { typ: 'raise', auf: erhoeheAuf(0.45 + zufall() * 0.3) };
-    if (o.checken) return { typ: 'check' };
-    if (staerke > potOdds + 0.05 || zahlen <= bb) return { typ: 'call' };
+  const anteilStack = zahlen / Math.max(1, s.stack);   // wie viel vom Rest das Mitgehen kostet
+  const potOdds = zahlen > 0 ? zahlen / (topf + zahlen) : 0;
+
+  /* ---------- vor dem Flop ---------- */
+  if (hand.strasse === 0) {
+    let perz = starthandPerzentil(s.karten[0], s.karten[1]);
+    perz = klemm(perz + (zufall() - 0.5) * pers.fehler * 0.6);
+    const vpip = 0.12 + pers.locker * 0.55;                 // Anteil der Hände, die gespielt werden
+    const pfr = vpip * (0.22 + pers.aggro * 0.62);          // davon mit Erhöhung
+    const offen = o.hoechster <= bb;
+    if (offen) {
+      if (perz > 1 - pfr && o.erhoehen) return erhoehung(0);
+      if (perz > 1 - vpip) return o.checken ? { typ: 'check' } : { typ: 'call' };
+      if (o.checken) return { typ: 'check' };
+      // Steal-Versuch oder Limp aus Neugier
+      if (zufall() < pers.bluff * 0.15 && o.erhoehen) return erhoehung(0);
+      return { typ: 'fold' };
+    }
+    // gegen eine Erhöhung: je größer, desto stärker muss die Hand sein (Risiko-Spieler gehen weiter)
+    const druck = klemm(Math.log2(Math.max(1, zahlen / bb)) / 6 + anteilStack * 0.6);
+    const weiter = vpip * (0.75 - druck * 0.5) * (0.7 + pers.risiko * 0.6);
+    const drei = pfr * (0.35 + pers.aggro * 0.4);
+    if (perz > 1 - drei && o.erhoehen) {
+      if (perz > 0.985 || (anteilStack > 0.35 && zufall() < 0.4 + pers.risiko * 0.5)) return { typ: 'allin' };
+      return erhoehung(0);
+    }
+    if (perz > 1 - weiter) return { typ: 'call' };
+    if (zahlen <= bb && zufall() < pers.locker * 0.6) return { typ: 'call' };
+    if (zufall() < pers.bluff * 0.05 && o.erhoehen && anteilStack < 0.2) return erhoehung(0);
     return { typ: 'fold' };
   }
-  // Bluff
-  if (o.erhoehen && o.checken && r < pers.bluff * 0.35 && hand.strasse > 0) return { typ: 'raise', auf: erhoeheAuf(0.5) };
+
+  /* ---------- nach dem Flop ---------- */
+  let staerke = gewinnchance(s.karten, hand.board, Math.min(gegner, 4), 200);
+  staerke = klemm(staerke + (zufall() - 0.5) * pers.fehler * 0.4);
+  // "Rufer" überschätzen gern jede getroffene Karte, Felsen sind skeptisch
+  const mut = (pers.risiko - 0.5) * 0.14 + (pers.locker - 0.5) * 0.08;
+  const sehrStark = 0.74 - mut, stark = 0.55 - mut, mittel = 0.38 - mut;
+  if (staerke > sehrStark) {
+    // manchmal langsam spielen, um den Topf zu vergrößern
+    if (o.checken && zufall() < 0.22 * (1 - pers.aggro)) return { typ: 'check' };
+    if (o.erhoehen && r < 0.45 + pers.aggro * 0.5) {
+      if (staerke > 0.9 && (anteilStack > 0.3 || zufall() < pers.risiko * 0.2)) return { typ: 'allin' };
+      return erhoehung(0.55 + zufall() * 0.5);
+    }
+    return o.checken ? { typ: 'check' } : { typ: 'call' };
+  }
+  if (staerke > stark) {
+    if (o.erhoehen && r < pers.aggro * 0.5 && anteilStack < 0.4 + pers.risiko * 0.4) return erhoehung(0.45 + zufall() * 0.35);
+    if (o.checken) return { typ: 'check' };
+    // mit halbwegs guten Händen viel riskieren – je nach Stil
+    if (staerke > potOdds - pers.risiko * 0.12 || zahlen <= bb * 2) return { typ: 'call' };
+    if (zufall() < pers.risiko * 0.3) return { typ: 'call' };
+    return { typ: 'fold' };
+  }
+  if (staerke > mittel) {
+    if (o.checken) {
+      if (o.erhoehen && r < pers.aggro * 0.25 + pers.bluff * 0.15) return erhoehung(0.35 + zufall() * 0.3);
+      return { typ: 'check' };
+    }
+    if (staerke > potOdds + 0.04 - pers.locker * 0.08 && anteilStack < 0.25 + pers.risiko * 0.35) return { typ: 'call' };
+    if (pers.stil === 'rufer' && anteilStack < 0.5 && zufall() < 0.55) return { typ: 'call' };
+    return { typ: 'fold' };
+  }
+  // schwach: bluffen, checken oder aufgeben
+  if (o.erhoehen && r < pers.bluff * (o.checken ? 0.38 : 0.12) && hand.strasse < 3 + (zufall() < 0.4 ? 1 : 0)) return erhoehung(0.5 + zufall() * 0.4);
   if (o.checken) return { typ: 'check' };
-  if (staerke > potOdds + 0.1 - lockerBonus && zahlen < s.stack * 0.25) return { typ: 'call' };
-  if (hand.strasse === 0 && zahlen <= bb && zufall() < pers.locker * 0.7) return { typ: 'call' };
+  if (zahlen <= bb && zufall() < pers.locker * 0.4) return { typ: 'call' };
+  if (pers.stil === 'rufer' && anteilStack < 0.12 && zufall() < 0.35) return { typ: 'call' };
   return { typ: 'fold' };
 }

@@ -1,5 +1,6 @@
 // Roulette-Tisch: gemeinsamer Kessel, jeder setzt auf dem Tableau, dann dreht der Croupier
-import { WETTEN, zahlung, drehen, botWetten, farbeVon } from '../spiele/roulette.js';
+import { WETTEN, zahlung, drehen, botWettenPers, farbeVon } from '../spiele/roulette.js';
+import { logZufall } from '../bots.js';
 import * as K from '../konto.js';
 import { zufall, zufallInt } from '../spiele/karten.js';
 
@@ -16,6 +17,7 @@ export class RouletteSteuerung {
   botZiel() { return [3, 4]; }
   freiLassen() { return 1; }
   mindestChips() { return this.s.max; }
+  botChips(b) { return Math.round(logZufall(this.s.min * 30, this.s.max * 40) / this.s.min) * this.s.min; }
   darfGehen(p) { return this.phase !== 'drehen' || !(this.wetten[p] && this.wetten[p].length); }
   async vorGehen(p, s) {
     if (s.typ === 'mensch' && this.phase !== 'drehen' && this.phase !== 'auszahlung') {
@@ -45,8 +47,8 @@ export class RouletteSteuerung {
       this.t.senden([{ t: 'wetten' }]);
       for (let i = 0; i < this.t.plaetze.length; i++) {
         const s = this.t.plaetze[i];
-        if (s && s.typ === 'bot' && zufall() < 0.85) {
-          const n = 1 + zufallInt(3);
+        if (s && s.typ === 'bot' && zufall() < 0.55 + s.pers.locker * 0.45) {
+          const n = 1 + zufallInt(s.pers.risiko > 0.6 ? 3 : 2);
           for (let k = 0; k < n; k++) setTimeout(() => this.botSetzt(i), 1500 + zufall() * (WETT_ZEIT - 6000));
         }
       }
@@ -75,8 +77,8 @@ export class RouletteSteuerung {
   botSetzt(i) {
     const s = this.t.plaetze[i];
     if (!s || s.typ !== 'bot' || this.phase !== 'wetten') return;
-    const stil = s.pers.aggro > 0.7 ? 'wild' : s.pers.locker < 0.4 ? 'vorsichtig' : 'normal';
-    const neu = botWetten(this.s.min, this.s.max, stil);
+    if (!s.glueck) s.glueck = [zufallInt(37), zufallInt(37), zufallInt(37)];
+    const neu = botWettenPers(this.s.min, this.s.max, s.chips, s.pers, s.glueck);
     const l = this.wetten[i] = this.wetten[i] || [];
     for (const w of neu) { const x = l.find((y) => y.k === w.k); if (x) x.b = Math.min(this.s.max, x.b + w.b); else l.push(w); s.chips -= w.b; }
     this.t.senden([{ t: 'gesetzt', platz: i }]);
@@ -154,7 +156,8 @@ export class RouletteSteuerung {
         if (plein && zufall() < 0.7) this.t.botReaktion('plein', 0.9, 900, +p);
         else if (netto > 0 && zufall() < 0.2) this.t.botReaktion('gewonnen', 0.6, 1000, +p);
         else if (netto < -this.s.min * 8) this.t.botReaktion('verloren', 0.4, 1200, +p);
-        if (sitz.chips < this.s.max) sitz.chips += Math.round(this.s.max * (3 + zufall() * 10));
+        sitz.pers.tilt = (sitz.pers.tilt || 0) * 0.85 + (netto < -sitz.chips * 0.15 ? (1 - sitz.pers.ruhe) * 0.4 : 0);
+        if (sitz.chips < this.s.min * 5) { if (zufall() < 0.5) setTimeout(() => this.t.botGeht(+p), 2500); else sitz.chips += this.botChips(); }
       }
     }
     this.ende = Date.now() + ZAHL_ZEIT;

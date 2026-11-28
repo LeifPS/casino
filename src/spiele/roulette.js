@@ -43,6 +43,30 @@ export function zahlung(schluessel, einsatz, ergebnis) {
 }
 
 // Zufällige Wetten für Computerspieler, passend zu Mindest-/Höchsteinsatz
+// Wetten eines Bots: Budget = Anteil seiner Chips, verteilt auf Lieblingswetten je nach Stil
+export function botWettenPers(min, max, chips, pe, glueckszahlen) {
+  const liste = [];
+  let budget = chips * (0.006 + pe.risiko * 0.08) * (0.5 + zufall() * 1.0) * (1 + (pe.tilt || 0) * 0.7);
+  budget = Math.max(min, Math.min(budget, chips, max * 6));
+  const einfach = ['rot', 'schwarz', 'gerade', 'ungerade', 'manque', 'passe'];
+  const mittel = ['d:1', 'd:2', 'd:3', 'k:1', 'k:2', 'k:3'];
+  const anzahl = 1 + zufallInt(pe.risiko > 0.7 ? 7 : pe.risiko > 0.4 ? 4 : 2);
+  const schoen = (x) => { const e = Math.pow(10, Math.floor(Math.log10(Math.max(1, x)))); const f = [1, 2, 2.5, 5, 10].reduce((a, b) => (Math.abs(b * e - x) < Math.abs(a * e - x) ? b : a)); return Math.max(min, Math.min(max, Math.round(f * e / min) * min)); };
+  for (let i = 0; i < anzahl && budget >= min; i++) {
+    const r = zufall();
+    let k;
+    if (r < 0.75 - pe.risiko * 0.55) k = einfach[zufallInt(einfach.length)];
+    else if (r < 0.9 - pe.risiko * 0.4) k = mittel[zufallInt(mittel.length)];
+    else if (glueckszahlen && zufall() < 0.6) k = 'z:' + glueckszahlen[zufallInt(glueckszahlen.length)];
+    else { const keys = Object.keys(WETTEN); k = keys[zufallInt(keys.length)]; }
+    const quote = WETTEN[k].quote;
+    // auf hohe Quoten setzen Menschen kleinere Chips
+    const b = schoen(budget / (anzahl - i) * (quote >= 8 ? 0.4 + zufall() * 0.4 : 0.8 + zufall() * 0.6));
+    if (b > budget) break;
+    budget -= b; liste.push({ k, b });
+  }
+  return liste;
+}
 export function botWetten(min, max, stil) {
   const liste = [];
   const anzahl = 1 + zufallInt(stil === 'wild' ? 6 : 3);
