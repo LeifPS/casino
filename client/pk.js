@@ -13,10 +13,7 @@ const V = (x, y, h = 0) => new THREE.Vector3(x, H + h, -y);
 const SITZE = [[0, -0.98], [-1.22, -0.42], [-0.98, 0.6], [0, 0.72], [0.98, 0.6], [1.22, -0.42]];
 const KARTEN = [[0.13, -0.38], [-0.86, -0.26], [-0.7, 0.3], [0, 0.27], [0.7, 0.3], [0.86, -0.26]];
 const EINSATZ = [[-0.12, -0.3], [-0.64, -0.18], [-0.52, 0.18], [-0.17, 0.17], [0.52, 0.18], [0.64, -0.18]];
-// Kartenstapel rechts vom Board, abgeworfene Karten daneben (Muck), Chipstapel der Spieler vor ihren Plätzen
-const STAPEL_POS = V(0.47, 0.07, 0);
-const GEBER = V(0.47, 0.07, 0.03);
-const MUCK = V(0.5, -0.16, 0.003);
+const GEBER = V(0, 0.42, 0.05);
 const TOPF = V(0, -0.15, 0.001);
 
 export class PokerSpiel {
@@ -36,14 +33,6 @@ export class PokerSpiel {
     for (const [x, y] of SITZE) sessel(this.b.wurzel, x * 1.2, -y * 1.3, 0, 0).scale.setScalar(0.7);
     this.button = dealerButton(); this.button.position.copy(V(0, 0, 0.004)); this.b.wurzel.add(this.button);
     this.topf = new ChipStapel(this.b.wurzel, TOPF, { spalten: 12, maxChips: 40 });
-    // Kartenstapel: echte Karten übereinander, leicht unordentlich
-    this.deck = new THREE.Group(); this.deck.position.copy(STAPEL_POS); this.b.wurzel.add(this.deck);
-    for (let i = 0; i < 30; i++) {
-      const c = karte3d(-1); c.quaternion.copy(qKarte(false, (Math.random() - 0.5) * 0.04));
-      c.position.set((Math.random() - 0.5) * 0.002, 0.0006 + i * 0.00065, (Math.random() - 0.5) * 0.002); c.scale.multiplyScalar(0.9);
-      this.deck.add(c);
-    }
-    this.muck = [];
     this.topfLabel = el('div', { class: 'board-info versteckt' });
     this.b.anheften(this.topfLabel, V(0, -0.2, 0.0), [0, 26]);
     this.handLabel = el('div', { class: 'hand-name versteckt' });
@@ -189,12 +178,7 @@ export class PokerSpiel {
   folden(p) {
     const l = this.karten[p]; if (!l) return;
     delete this.karten[p];
-    // abgeworfene Karten bleiben verdeckt im Muck liegen, bis die Hand vorbei ist
-    l.forEach((c, i) => {
-      const n = this.muck.length; this.muck.push(c);
-      const ziel = MUCK.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.05, n * 0.0007, (Math.random() - 0.5) * 0.04));
-      fliegen(c, ziel, { dauer: 350, hoehe: 0.06, dreh: qKarte(false, 0.6 + Math.random() * 1.8), verz: i * 40 });
-    });
+    l.forEach((c, i) => fliegen(c, GEBER.clone().add(new THREE.Vector3(0, 0.02, 0)), { dauer: 350, hoehe: 0.06, dreh: qKarte(false, 1), verz: i * 40 }).then(() => this.b.wurzel.remove(c)));
     ton('karte');
   }
 
@@ -227,8 +211,6 @@ export class PokerSpiel {
   aufraeumenHand() {
     for (const p in this.karten) for (const c of this.karten[p]) c && this.b.wurzel.remove(c);
     this.karten = {};
-    for (const c of this.muck) this.b.wurzel.remove(c);
-    this.muck = [];
     for (const c of this.board) this.b.wurzel.remove(c);
     this.board = [];
     for (const p in this.labels) this.b.loesen(this.labels[p]);
