@@ -10,7 +10,7 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "casino", "database_id": "66b44c11-9139-497b-b02f-0b9df31ba21a" }
   ],
-  "services": [{ "binding": "HUB", "service": "leif-game-hub" }],
+  "services": [{ "binding": "HUB", "service": "lgh" }],
   "durable_objects": {
     "bindings": [{ "name": "TISCH", "class_name": "Tisch" }]
   },
