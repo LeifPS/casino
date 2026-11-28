@@ -1,21 +1,28 @@
 # Casino
 
-Virtuelles Casino für den Leif Game Hub (LGH). Alle Spiele teilen sich ein gemeinsames Chipkonto (Start: 1.000 Chips, einmalig). Kein Echtgeld, keine Hexis.
+Online-Casino ohne Echtgeld für den Leif Game Hub, angelehnt an Pokerist. Ein gemeinsames Chipkonto (Start: 10.000 Chips) für alle Spiele, 3D-Tische mit Mitspielern und Chat.
 
-- Blackjack (sechs Decks, 3:2, Verdoppeln, Teilen, Versicherung)
-- Texas Hold’em (No Limit, 6 Plätze, Mehrspieler über einen Durable Object, freie Plätze füllen Computergegner, private Tische per Code)
-- Video-Poker (Buben oder besser, 9/6) und Automat (drei Walzen, Quote ca. 95 %)
-- Roulette (europäisch, alle üblichen Wetten, Split/Ecke/Straße per Tipp auf Kanten)
+- **Texas Hold'em** – No Limit, 6 Plätze, Menschen und Computergegner gemischt, Seitentöpfe, Erhöhen-Regler, Vorauswahl
+- **Blackjack** – 6 Decks, Blackjack 3:2, Verdoppeln, Teilen (bis 4 Hände), Versicherung, Nebenwetten Perfekte Paare und 21+3
+- **Roulette** – europäisch, alle Wetten (Plein bis einfache Chancen) direkt auf dem Tableau, drehender Kessel mit Kugel
+- weitere Spiele aus der Lobby folgen
 
-Chips liegen im `localStorage` (Schlüssel `casino.v1`) und gelten im selben Browser spielübergreifend. Auf andere Geräte kommen sie über den Spielstand-Code im Einstellungsmenü.
+Rund ums Spielen: Tagesbonus mit Glücksrad und Serie (bis ×5), Gratis-Chips alle 3 Stunden, Level mit Belohnungen und freigeschalteten Tischen, drei Tagesmissionen mit Truhe, 28 Erfolge, Ranglisten (Reichste, Level) und ein Wochenturnier mit Preisen.
 
-## Dateien
+## Aufbau
 
-- `public/` – statisches Spiel (`index.html`, `js/`, `css/`), `lgh-vorlade.js` und `lgh-modul.js` stammen aus dem Hub (`tools/lgh-einbauen.py`)
-- `src/worker.js`, `src/tisch.js`, `src/poker-engine.js` – Worker mit Poker-Tisch (Durable Object, WebSocket)
-- `test/bj.test.mjs`, `test/poker.test.mjs`, `test/rl.test.mjs`, `test/vp.test.mjs`, `test/sl.test.mjs` – Regeltests: `npm test`
-- Lokal: `npm run dev` (wrangler dev)
+- `client/` – Spiel im Browser (wird mit `npm run build` zu `public/app.js` gebündelt): Lobby, Belohnungen, Three.js-Bühne, Blackjack/Roulette/Poker
+- `src/` – Cloudflare Worker: Konto-API (`konto.js`, D1-Datenbank `casino`), Tische als Durable Objects (`tisch.js` + `tische/bj.js`, `rl.js`, `pk.js`), Regeln (`spiele/`), Mitspieler (`bots.js`)
+- `public/modelle/` – 3D-Modelle (GLB, komprimiert mit `modelle-optimieren.sh`); Originale und Blender-Skripte in `modelle-quelle/`
+- `werkzeuge/kacheln.js` – rendert die Lobby-Bilder aus den 3D-Modellen
+- `test/regeln.test.mjs` – Regeltests (`npm test`)
 
-## Deploy
+Die Spiellogik läuft komplett auf dem Server (Karten, Kugel, Auszahlungen), der Browser zeigt nur an. Einsätze werden sofort vom Konto abgebucht; stürzt ein Tisch ab, bucht er offene Einsätze beim Neustart zurück.
 
-Cloudflare Worker mit statischen Dateien und einem Durable Object `PokerTisch` (`wrangler.jsonc`, Migration `v1`), Adresse `https://casino.leifps.workers.dev`.
+## Konto
+
+Im Hub meldet sich das Casino über das Hub-Konto an (Nachricht `{lgh:'ausweis'}` an den Hub, Prüfung per Service-Binding `HUB`). Solange der Hub das noch nicht kennt, gibt es ein Online-Gastkonto, dessen Schlüssel im Browser liegt (`casino.sitzung`).
+
+## Entwicklung
+
+`npm run build` (Client bündeln), `npm run dev` (lokal mit wrangler), `npm test`.

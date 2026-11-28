@@ -1,18 +1,69 @@
-// Cloudflare Worker: liefert die statischen Dateien aus und leitet WebSocket-Verbindungen an den Pokertisch (Durable Object) weiter.
-import { PokerTisch } from './tisch.js';
-export { PokerTisch };
+// Casino-Worker: statische Dateien, Konto-API und WebSocket-Weiterleitung an die Tische
+import * as K from './konto.js';
+import { STUFEN, TISCHE_JE_STUFE, tischInfo } from './tische.js';
+export { Tisch } from './tisch.js';
+
+const antwort = (d, status = 200) => new Response(JSON.stringify(d), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+const fehler = (status, f) => antwort({ fehler: f }, status);
+
+async function body(req) { try { return await req.json(); } catch (e) { return {}; } }
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const m = url.pathname.match(/^\/ws\/(s[0-5]-[a-z0-9-]{1,24})$/);
-    if (m) {
-      if (request.headers.get('Upgrade') !== 'websocket') return new Response('WebSocket erwartet', { status: 426 });
-      const origin = request.headers.get('Origin');
-      if (origin) { try { if (new URL(origin).host !== url.host) return new Response('Fremder Ursprung', { status: 403 }); } catch (e) { return new Response('Ursprung', { status: 403 }); } }
-      const stub = env.POKER.get(env.POKER.idFromName(m[1]));
-      return stub.fetch(new Request(request, { headers: new Headers([...request.headers, ['x-raum', m[1]]]) }));
+    const pfad = url.pathname;
+    if (pfad.startsWith('/ws/')) {
+      const id = pfad.slice(4);
+      if (!tischInfo(id)) return new Response('Tisch unbekannt', { status: 404 });
+      return env.TISCH.get(env.TISCH.idFromName(id)).fetch(request);
     }
-    return env.ASSETS.fetch(request);
-  },
+    if (!pfad.startsWith('/api/')) return env.ASSETS.fetch(request);
+    try {
+      const db = env.DB;
+      await K.schema(db);
+      const m = request.method;
+      if (pfad === '/api/gast' && m === 'POST') { const b = await body(request); const r = await K.gastAnlegen(db, b.name, b.av); return r.fehler ? fehler(400, r.fehler) : antwort(r); }
+      if (pfad === '/api/hub' && m === 'POST') {
+        const b = await body(request);
+        if (!env.HUB || typeof b.ausweis !== 'string' || !/^[0-9a-f]{64}$/.test(b.ausweis)) return fehler(400, 'ausweis');
+        const r = await env.HUB.fetch('https://hub.leifps.de/api/ausweis/pruefen', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: b.ausweis, spiel: 'casino' }) });
+        if (!r.ok) return fehler(401, 'ausweis');
+        const nutzer = await r.json();
+        if (!nutzer || !nutzer.id) return fehler(401, 'ausweis');
+        return antwort(await K.hubAnmelden(db, nutzer));
+      }
+      if (pfad === '/api/stufen' && m === 'GET') return antwort({ stufen: STUFEN, tische: TISCHE_JE_STUFE });
+
+      const tok = (/^Bearer ([0-9a-f]{64})$/.exec(request.headers.get('authorization') || '') || [])[1];
+      const id = await K.sitzung(db, tok);
+      if (!id) return fehler(401, 'nicht_angemeldet');
+
+      if (pfad === '/api/ich' && m === 'GET') { const r = await K.ich(db, id); return r ? antwort(r) : fehler(401, 'nicht_angemeldet'); }
+      if (pfad === '/api/profil' && m === 'POST') { const r = await K.profilAendern(db, id, await body(request)); return r.fehler ? fehler(400, r.fehler) : antwort(r); }
+      if (pfad === '/api/bonus' && m === 'POST') return antwort(await K.tagesbonus(db, id));
+      if (pfad === '/api/gratis' && m === 'POST') return antwort(await K.gratisChips(db, id));
+      if (pfad === '/api/rettung' && m === 'POST') return antwort(await K.rettung(db, id));
+      if (pfad === '/api/mission' && m === 'POST') { const b = await body(request); return antwort(await K.missionAbholen(db, id, b.idx)); }
+      if (pfad === '/api/erfolg' && m === 'POST') { const b = await body(request); return antwort(await K.erfolgAbholen(db, id, String(b.id || ''))); }
+      if (pfad === '/api/turnier' && m === 'POST') return antwort(await K.turnierAbholen(db, id));
+      if (pfad === '/api/ranglisten' && m === 'GET') return antwort(await K.ranglisten(db, id));
+      if (pfad === '/api/tisch' && m === 'GET') {
+        // Schnellstart: Tisch dieser Stufe wählen, bevorzugt einen, an dem schon echte Spieler sitzen
+        const spiel = url.searchParams.get('spiel'), stufe = url.searchParams.get('stufe');
+        if (!STUFEN[spiel] || !STUFEN[spiel].some((s) => s.id === stufe)) return fehler(400, 'stufe');
+        const p = await K.kurzprofil(db, id);
+        if (p.level < STUFEN[spiel].find((s) => s.id === stufe).level) return fehler(403, 'level');
+        const infos = await Promise.all(Array.from({ length: TISCHE_JE_STUFE }, (_, i) => {
+          const tid = `${spiel}-${stufe}-${i + 1}`;
+          return env.TISCH.get(env.TISCH.idFromName(tid)).fetch('https://tisch/info/' + tid).then((r) => r.json()).catch(() => null);
+        }));
+        let best = null;
+        for (const t of infos) if (t && t.belegt < t.plaetze && (!best || t.menschen > best.menschen || (t.menschen === best.menschen && Math.random() < 0.4))) best = t;
+        return antwort({ id: best ? best.id : `${spiel}-${stufe}-${1 + Math.floor(Math.random() * TISCHE_JE_STUFE)}` });
+      }
+      return fehler(404, 'unbekannt');
+    } catch (e) {
+      return fehler(500, 'server');
+    }
+  }
 };

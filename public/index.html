@@ -4,17 +4,21 @@
 <script src="lgh-vorlade.js"></script><!--lgh-->
 
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#06180f">
-<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#071d3a">
 <title>Casino</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="schrift/bc-800-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/casino.css">
-<script type="module" src="js/main.js"></script>
 </head>
-<body>
+<body class="teppich">
 <div id="app"></div>
-<noscript>Das Casino braucht JavaScript.</noscript>
-<!--lgh-start--><script>window.LGH_SPIEL='casino';window.LGH_POS='bc';window.LGH_EIGENER_KNOPF=true;</script><script src="lgh-modul.js"></script><!--lgh-ende-->
+<div id="laden" class="teppich">
+  <div class="logo titel">Casino<span>Royal Lounge</span></div>
+  <div class="ladebalken"><i></i></div>
+  <div class="hinweis">Lade …</div>
+</div>
+<script type="module" src="app.js"></script>
+<!--lgh-start--><script>window.LGH_SPIEL='casino';window.LGH_POS='bc';window.LGH_OHNE_MENUE=true;</script><script src="lgh-modul.js"></script><!--lgh-ende-->
 </body>
 </html>

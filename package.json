@@ -3,11 +3,18 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build": "node bauen.mjs",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "test": "node test/bj.test.mjs && node test/poker.test.mjs && node test/rl.test.mjs && node test/vp.test.mjs && node test/sl.test.mjs"
+    "test": "node test/regeln.test.mjs"
   },
   "devDependencies": {
-    "wrangler": "^4.0.0"
+    "@fontsource/barlow": "^5.3.0",
+    "@fontsource/barlow-condensed": "^5.3.0",
+    "@gltf-transform/cli": "^4.5.1",
+    "esbuild": "^0.28.2",
+    "sharp": "^0.35.5",
+    "three": "^0.171.0",
+    "wrangler": "^4.169.0"
   }
 }

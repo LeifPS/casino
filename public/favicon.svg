@@ -1,9 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#0d5a3a"/>
-  <rect width="64" height="64" rx="14" fill="none" stroke="#e8c56a" stroke-width="2"/>
-  <g transform="rotate(-14 24 30)"><rect x="9" y="10" width="30" height="42" rx="4" fill="#fbf8ef" stroke="#0005"/><text x="14" y="25" font-family="Georgia,serif" font-weight="700" font-size="14" fill="#c4262e">K</text><text x="24" y="42" text-anchor="middle" font-size="20" fill="#c4262e">♥︎</text></g>
-  <g transform="rotate(10 38 32)"><rect x="25" y="12" width="30" height="42" rx="4" fill="#fbf8ef" stroke="#0005"/><text x="30" y="27" font-family="Georgia,serif" font-weight="700" font-size="14" fill="#1c1c21">A</text><text x="40" y="44" text-anchor="middle" font-size="20" fill="#1c1c21">♠︎</text></g>
-  <circle cx="45" cy="49" r="11" fill="#c8322f" stroke="#0006"/>
-  <circle cx="45" cy="49" r="9.4" fill="none" stroke="#f6dcda" stroke-width="2.4" stroke-dasharray="3.7 3.7"/>
-  <circle cx="45" cy="49" r="6" fill="none" stroke="#f6dcda" stroke-width="1"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><radialGradient id="g" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#ff5a52"/><stop offset="1" stop-color="#b3201b"/></radialGradient></defs><circle cx="32" cy="32" r="30" fill="url(#g)"/><g fill="#f5f2e8"><rect x="28" y="2" width="8" height="11" rx="1"/><rect x="28" y="51" width="8" height="11" rx="1"/><rect x="2" y="28" width="11" height="8" rx="1"/><rect x="51" y="28" width="11" height="8" rx="1"/><rect x="8" y="9" width="8" height="11" rx="1" transform="rotate(-45 12 14.5)"/><rect x="48" y="44" width="8" height="11" rx="1" transform="rotate(-45 52 49.5)"/><rect x="48" y="9" width="8" height="11" rx="1" transform="rotate(45 52 14.5)"/><rect x="8" y="44" width="8" height="11" rx="1" transform="rotate(45 12 49.5)"/></g><circle cx="32" cy="32" r="18" fill="#f5f2e8"/><circle cx="32" cy="32" r="15" fill="#c62828"/><path d="M32 22c-5 6-9 8-9 12a5 5 0 0 0 8 3l-2 5h6l-2-5a5 5 0 0 0 8-3c0-4-4-6-9-12z" fill="#f5f2e8"/></svg>

@@ -1,0 +1,147 @@
+// 3D-Objekte: Karten, Chipstapel, Dealer-Button – aus den Blender-Modellen
+import { THREE, modellRoh, modellTeile, tween, ease, fliegen } from './szene.js';
+import { kartenTextur, chipTexturen, chipsFuer } from './texturen.js';
+
+export const KARTEN_SKALA = 2.1;
+export const CHIP_SKALA = 1.7;
+const CHIP_H = 0.0033 * CHIP_SKALA;
+
+let kartenGeo = null, kartenMat = null;
+function kartenTeile() {
+  if (kartenGeo) return;
+  kartenGeo = modellTeile('karte');
+}
+
+export function karte3d(k = -1) {
+  kartenTeile();
+  const g = new THREE.Group();
+  for (const t of kartenGeo) {
+    const mat = t.mat.clone();
+    if (t.name === 'KarteVorne') { mat.map = k >= 0 ? kartenTextur(k) : kartenTextur(-1); mat.color.set('#ffffff'); g.userData.vorne = mat; }
+    else if (t.name === 'KarteHinten') { mat.map = kartenTextur(-1); mat.color.set('#ffffff'); }
+    mat.roughness = 0.42; mat.metalness = 0;
+    const m = new THREE.Mesh(t.geo, mat); m.castShadow = true; m.receiveShadow = true;
+    g.add(m);
+  }
+  g.scale.setScalar(KARTEN_SKALA);
+  g.userData.k = k;
+  // offen = Vorderseite nach oben; verdeckt = um Längsachse gedreht
+  g.userData.offen = true;
+  return g;
+}
+export function karteSetzen(g, k) {
+  g.userData.k = k;
+  if (g.userData.vorne) { g.userData.vorne.map = kartenTextur(k); g.userData.vorne.needsUpdate = true; }
+}
+export const Q_OFFEN = new THREE.Quaternion();
+export const Q_VERDECKT = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI);
+export function qKarte(offen, drehY = 0) {
+  const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), drehY);
+  if (!offen) q.multiply(Q_VERDECKT);
+  return q;
+}
+// Karte umdrehen (Aufdecken)
+export function umdrehen(g, k, drehY = 0, dauer = 380) {
+  const start = g.quaternion.clone(); const ziel = qKarte(true, drehY);
+  const p0 = g.position.clone();
+  let gesetzt = false;
+  return tween(dauer, (p) => {
+    if (!gesetzt && p > 0.45) { karteSetzen(g, k); gesetzt = true; }
+    g.quaternion.slerpQuaternions(start, ziel, p);
+    g.position.y = p0.y + Math.sin(p * Math.PI) * 0.06;
+  }, ease.einAus).then(() => { g.position.y = p0.y; });
+}
+
+/* ---------- Chips ---------- */
+let chipGeo = null; const chipMats = {};
+function chipTeile() {
+  if (chipGeo) return;
+  chipGeo = modellTeile('chip');
+}
+function chipMaterial(wert, teil) {
+  const key = wert + teil;
+  if (!chipMats[key]) {
+    const t = chipTexturen(wert);
+    const base = chipGeo.find((x) => x.name === (teil === 'f' ? 'ChipFlaeche' : 'ChipRand')).mat;
+    const m = base.clone(); m.map = teil === 'f' ? t.flaeche : t.rand; m.color.set('#ffffff'); m.roughness = 0.38; m.metalness = 0.0;
+    chipMats[key] = m;
+  }
+  return chipMats[key];
+}
+export function chip3d(wert) {
+  chipTeile();
+  const g = new THREE.Group();
+  for (const t of chipGeo) {
+    const m = new THREE.Mesh(t.geo, chipMaterial(wert, t.name === 'ChipFlaeche' ? 'f' : 'r'));
+    m.castShadow = true; m.receiveShadow = true; g.add(m);
+  }
+  g.scale.setScalar(CHIP_SKALA);
+  g.rotation.y = Math.random() * Math.PI * 2;
+  g.userData.wert = wert;
+  return g;
+}
+
+// Ein Chipstapel auf dem Tisch, der einen Betrag darstellt
+export class ChipStapel {
+  constructor(parent, pos, { spalten = 10, maxChips = 30 } = {}) {
+    this.g = new THREE.Group(); this.g.position.copy(pos); parent.add(this.g);
+    this.betrag = 0; this.spalten = spalten; this.maxChips = maxChips;
+  }
+  setzen(betrag, animiert = false, von = null) {
+    if (betrag === this.betrag) return;
+    const alt = this.betrag; this.betrag = betrag;
+    while (this.g.children.length) this.g.remove(this.g.children[0]);
+    if (betrag <= 0) return;
+    const l = chipsFuer(betrag, this.maxChips);
+    // nach Wert gruppiert stapeln (große unten)
+    const gruppen = []; let akt = null;
+    for (const w of l) { if (!akt || akt.w !== w || akt.n >= this.spalten) { akt = { w, n: 0 }; gruppen.push(akt); } akt.n++; }
+    const breite = 0.0205 * CHIP_SKALA * 2.05;
+    const neu = [];
+    gruppen.forEach((gr, gi) => {
+      const sx = (gi - (gruppen.length - 1) / 2) * breite * 0.92;
+      const sz = (gi % 2) * 0.006;
+      for (let i = 0; i < gr.n; i++) {
+        const c = chip3d(gr.w);
+        c.position.set(sx + (Math.random() - .5) * 0.0015, CHIP_H * (i + 0.5), sz + (Math.random() - .5) * 0.0015);
+        this.g.add(c); neu.push(c);
+      }
+    });
+    if (animiert && betrag > alt) {
+      const start = von ? this.g.worldToLocal(von.clone()) : null;
+      neu.forEach((c, i) => {
+        const ziel = c.position.clone();
+        if (start) { c.position.copy(start).add(new THREE.Vector3(0, i * CHIP_H, 0)); fliegen(c, ziel, { dauer: 380, hoehe: 0.12, verz: i * 18 }); }
+        else { c.position.y += 0.08; tween(240, (p) => { c.position.y = ziel.y + 0.08 * (1 - p); }, ease.zurueck, i * 15); }
+      });
+    }
+  }
+  weltPos() { return this.g.getWorldPosition(new THREE.Vector3()); }
+  // Chips zu einem Ziel schieben (Gewinn einsammeln / auszahlen) und Stapel leeren
+  async wegschieben(ziel, dauer = 520) {
+    const kinder = [...this.g.children];
+    if (!kinder.length) return;
+    const zl = this.g.worldToLocal(ziel.clone());
+    await Promise.all(kinder.map((c, i) => fliegen(c, zl.clone().add(new THREE.Vector3(0, i * CHIP_H * .3, 0)), { dauer, hoehe: 0.06, verz: i * 10 })));
+    while (this.g.children.length) this.g.remove(this.g.children[0]);
+    this.betrag = 0;
+  }
+  entfernen() { this.g.parent && this.g.parent.remove(this.g); }
+}
+
+export function dealerButton() {
+  const g = modellRoh('dealerbutton').clone(true);
+  g.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = true;
+      if (o.material.name === 'ButtonFlaeche') {
+        const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+        x.fillStyle = '#f6f1e2'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#1b1b1b'; x.font = '800 84px BC'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('D', 64, 70);
+        const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace;
+        o.material = o.material.clone(); o.material.map = t; o.material.color.set('#fff');
+      }
+    }
+  });
+  g.scale.setScalar(1.5);
+  return g;
+}

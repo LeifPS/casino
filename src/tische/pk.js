@@ -1,0 +1,188 @@
+// Texas Hold'em-Tisch: 6 Plätze, No Limit, Menschen und Computergegner gemischt
+import { Hand, botEntscheidung, kategorie, handName } from '../spiele/poker.js';
+import * as K from '../konto.js';
+import { zufall, zufallInt } from '../spiele/karten.js';
+
+const ZUG_ZEIT = 20000;
+const schlaf = (ms) => new Promise((r) => setTimeout(r, ms));
+
+export class PokerSteuerung {
+  constructor(t) {
+    this.t = t; this.s = t.info.stufe;
+    this.hand = null; this.button = zufallInt(t.info.plaetze); this.ende = 0; this.warte = null; this.laeuft = false;
+    this.evIdx = 0; this.zeigen = {}; this.pause = 0; this.handNr = 0;
+  }
+  botZiel() { return [4, 5]; }
+  freiLassen() { return 1; }
+  mindestChips() { return this.s.maxBuy; }
+  botChips(b) { return Math.round(this.s.minBuy + zufall() * (this.s.maxBuy - this.s.minBuy) * 1.3 / this.s.bb) * this.s.bb; }
+  imHand(p) { const h = this.hand; return h && !h.fertig && h.istDabei(p) && !this.t.plaetze[p]?.gefoldet; }
+  darfGehen(p) { return !this.imHand(p); }
+
+  async vorHinsetzen(sitz, v) {
+    const p = await K.kurzprofil(this.t.db, v.sid);
+    const buy = Math.min(this.s.maxBuy, p.chips);
+    if (buy < this.s.minBuy) {
+      this.t.einzeln(sitz.ws, { t: 'hinweis', text: 'Du brauchst mindestens ' + this.s.minBuy.toLocaleString('de-DE') + ' Chips für diesen Tisch.', pleite: true });
+      return false;
+    }
+    const rest = await K.abbuchen(this.t.db, v.sid, buy);
+    if (rest === null) return false;
+    sitz.chips = buy; sitz.stack = buy; sitz.konto = rest; sitz.neu = true; sitz.timeouts = 0;
+    this.t.offenSetzen(v.sid, buy);
+    return true;
+  }
+  async vorGehen(p, s) {
+    if (s.typ !== 'mensch') return;
+    const stack = s.stack ?? s.chips;
+    if (stack > 0) await K.gutschrift(this.t.db, s.id, stack);
+    this.t.offenSetzen(s.id, 0);
+    this.t.anSpieler(s.id, { t: 'ausgezahlt', betrag: stack });
+  }
+
+  start() { if (!this.laeuft) { this.laeuft = true; this.ablauf().catch((e) => { this.laeuft = false; }); } }
+
+  snapshot(sid, ich) {
+    const h = this.hand;
+    const sitze = this.t.plaetze.map((s, i) => {
+      if (!s) return null;
+      const dabei = h && h.istDabei(i);
+      let karten = null;
+      if (dabei && s.karten && s.karten.length) {
+        if (i === ich || this.zeigen[i]) karten = s.karten;
+        else if (!s.gefoldet) karten = [-1, -1];
+      }
+      return { stack: s.stack ?? s.chips, einsatz: dabei ? s.einsatz : 0, gefoldet: dabei ? !!s.gefoldet : true, allin: dabei && !!s.allin, letzte: dabei ? s.letzte : null, karten, dabei: !!dabei, sitzAus: !!s.sitzAus };
+    });
+    let optionen = null;
+    if (h && !h.fertig && h.dran === ich && ich >= 0) optionen = h.optionen(ich);
+    let mitte = 0;
+    if (h) { mitte = h.topf(); for (const i of h.dabei) mitte -= this.t.plaetze[i]?.einsatz || 0; }
+    return {
+      phase: !h ? 'warten' : h.fertig ? 'ende' : 'hand', ende: this.ende, pk: sitze, board: h ? h.board : [], topf: mitte,
+      dran: h && !h.fertig ? h.dran : -1, button: h ? h.button : this.button, sbPlatz: h ? h.sbPlatz : -1, bbPlatz: h ? h.bbPlatz : -1,
+      optionen, ergebnis: h && h.fertig ? h.ergebnis : null, blinds: [this.s.sb, this.s.bb], handNr: this.handNr
+    };
+  }
+
+  neueEreignisse() { const h = this.hand; const e = h.ereignisse.slice(this.evIdx); this.evIdx = h.ereignisse.length; return e; }
+  sync() { for (const s of this.t.plaetze) if (s && s.stack !== undefined) s.chips = s.stack; }
+
+  async ablauf() {
+    while (true) {
+      if (!this.t.menschen().length) { this.laeuft = false; this.hand = null; this.t.senden([]); return; }
+      // Bots auffüllen, damit immer gespielt wird
+      if (this.t.plaetze.filter(Boolean).length < 3) this.t.botsAuffuellen();
+      for (const s of this.t.plaetze) if (s && s.stack === undefined) s.stack = s.chips;
+      const bereit = this.t.plaetze.filter((s) => s && s.stack > 0 && !s.sitzAus && !(s.typ === 'mensch' && s.weg));
+      if (bereit.length < 2) { await schlaf(1500); continue; }
+      await this.spieleHand();
+      await this.nachHand();
+    }
+  }
+
+  async spieleHand() {
+    this.zeigen = {}; this.evIdx = 0; this.handNr++;
+    const plaetze = this.t.plaetze.map((s) => (s && !(s.typ === 'mensch' && s.weg) ? s : null));
+    for (const s of plaetze) if (s) s.sitzAus = !!s.sitzAus || s.stack <= 0;
+    this.hand = new Hand(plaetze, (this.button + 1) % plaetze.length, this.s.sb, this.s.bb);
+    this.button = this.hand.button;
+    this.sync();
+    this.t.senden([{ t: 'neueHand' }, ...this.neueEreignisse()]);
+    await schlaf(1400);
+    const h = this.hand;
+    while (!h.fertig) {
+      const p = h.dran; const s = this.t.plaetze[p];
+      let a;
+      if (!s || s.typ === 'bot') {
+        this.ende = 0; this.t.senden([]);
+        const o = h.optionen(p);
+        const gross = o && o.mitgehen > h.bb * 6;
+        await schlaf(900 + zufall() * (gross ? 3500 : 2000));
+        a = s ? botEntscheidung(h, p, s.pers) : { typ: 'fold' };
+      } else {
+        const zeit = s.weg ? 1000 : ZUG_ZEIT;
+        this.ende = Date.now() + zeit;
+        this.t.senden([{ t: 'dran', platz: p }]);
+        a = await new Promise((res) => {
+          const to = setTimeout(() => res(null), zeit);
+          this.warte = { p, fertig: (x) => { clearTimeout(to); res(x); } };
+        });
+        this.warte = null;
+        if (!a) { s.timeouts = (s.timeouts || 0) + 1; a = { typ: 'check' }; if (s.timeouts >= 2) s.sitzAusNachHand = true; }
+        else s.timeouts = 0;
+      }
+      h.aktion(p, a.typ, a.auf);
+      this.sync();
+      const ev = this.neueEreignisse();
+      if (s && s.typ === 'bot' && s.letzte === 'allin' && zufall() < 0.3) this.t.botReaktion('allin', 0.8, 300, p);
+      for (const e of ev) if (e.t === 'aufdecken') for (const x of e.haende) this.zeigen[x.platz] = true;
+      this.ende = 0;
+      this.t.senden(ev);
+      const hatBoard = ev.some((e) => e.t === 'board');
+      if (hatBoard) await schlaf(ev.filter((e) => e.t === 'board').length * 1100);
+      else await schlaf(250);
+    }
+    // Showdown: Karten zeigen
+    if (h.ergebnis.showdown) for (const x of h.ergebnis.haende) this.zeigen[x.platz] = true;
+    this.sync();
+    this.t.senden([]);
+    await this.auswerten();
+    await schlaf(h.ergebnis.showdown ? 6000 : 3500);
+  }
+
+  async auswerten() {
+    const h = this.hand, e = h.ergebnis;
+    for (const i of h.dabei) {
+      const s = this.t.plaetze[i]; if (!s) continue;
+      const gew = e.gewinne[i] || 0, netto = gew - s.gesamt;
+      if (s.typ === 'mensch') {
+        this.t.offenSetzen(s.id, s.stack);
+        const sd = e.haende.find((x) => x.platz === i);
+        const kat = sd ? kategorie(sd.wert) : -1;
+        const felder = { pk_h: 1, pk_p: netto > 0 ? 1 : 0, pk_d: e.showdown && netto > 0 && kat >= 3 ? 1 : 0, pk_rf: e.showdown && netto > 0 && sd && sd.name === 'Royal Flush' ? 1 : 0 };
+        this.t.ereignis(s.id, { einsatz: s.gesamt, netto, felder, best: e.showdown && netto > 0 && kat >= 0 ? kat : undefined });
+      } else if (netto > h.bb * 30) this.t.botReaktion('gewonnen', 0.5, 900, i);
+      else if (netto < -h.bb * 30) this.t.botReaktion('verloren', 0.55, 900, i);
+    }
+    const grosser = Object.entries(e.gewinne).find(([i, g]) => g > h.bb * 40);
+    if (grosser) this.t.botReaktion('grossGewinn', 0.5, 1800);
+  }
+
+  async nachHand() {
+    for (let i = 0; i < this.t.plaetze.length; i++) {
+      const s = this.t.plaetze[i]; if (!s) continue;
+      if (s.typ === 'mensch') {
+        if (s.weg || s.aufstehen) { await this.t.platzFrei(i); continue; }
+        if (s.sitzAusNachHand) { s.sitzAus = true; s.sitzAusNachHand = false; this.t.anSpieler(s.id, { t: 'hinweis', text: 'Du setzt aus. Tippe auf „Weiterspielen“, um wieder mitzuspielen.' }); }
+        if (s.stack <= 0) { this.t.anSpieler(s.id, { t: 'pleite_tisch' }); await this.t.platzFrei(i); }
+      } else if (s.stack < this.s.bb * 8 || zufall() < 0.04) {
+        this.t.botGeht(i);
+      }
+    }
+    this.hand = null;
+    this.t.botsWechsel();
+    this.t.senden([{ t: 'pause' }]);
+    await schlaf(1200);
+  }
+
+  async aktion(p, m, v, ws) {
+    if (p < 0) return;
+    const s = this.t.plaetze[p];
+    if (m.t === 'zug' && this.warte && this.warte.p === p) {
+      const a = ['fold', 'check', 'call', 'raise', 'allin'].includes(m.a) ? m.a : null;
+      if (a) this.warte.fertig({ typ: a, auf: +m.auf || 0 });
+      return;
+    }
+    if (m.t === 'weiter' && s.sitzAus) { s.sitzAus = false; s.timeouts = 0; this.t.senden([]); return; }
+    if (m.t === 'aussetzen') { s.sitzAusNachHand = true; return; }
+    if (m.t === 'zeigen' && this.hand && this.hand.fertig && this.hand.istDabei(p)) { this.zeigen[p] = true; this.t.senden([{ t: 'gezeigt', platz: p }]); return; }
+    if (m.t === 'nachkaufen' && (!this.hand || !this.imHand(p))) {
+      const fehlt = this.s.maxBuy - s.stack; if (fehlt <= 0) return;
+      const pr = await K.kurzprofil(this.t.db, v.sid); const b = Math.min(fehlt, pr.chips);
+      if (b <= 0) return this.t.einzeln(ws, { t: 'hinweis', text: 'Nicht genug Chips.', pleite: true });
+      const rest = await K.abbuchen(this.t.db, v.sid, b); if (rest === null) return;
+      s.stack += b; s.chips = s.stack; this.t.offenSetzen(v.sid, s.stack); this.t.senden([]);
+    }
+  }
+}
