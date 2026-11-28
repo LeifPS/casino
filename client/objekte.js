@@ -9,17 +9,34 @@ const CHIP_H = 0.0033 * CHIP_SKALA;
 let kartenGeo = null, kartenMat = null;
 function kartenTeile() {
   if (kartenGeo) return;
-  kartenGeo = modellTeile('karte');
+  // Format der Kartenbilder (400 x 580) und eine leichte Wölbung wie bei echten Karten
+  kartenGeo = modellTeile('karte').map((t) => {
+    const geo = t.geo.clone(); geo.scale(KARTEN_BREITE, 1, 1);
+    const pos = geo.attributes.position; geo.computeBoundingBox();
+    const hw = (geo.boundingBox.max.x - geo.boundingBox.min.x) / 2, hl = (geo.boundingBox.max.z - geo.boundingBox.min.z) / 2;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i) / hw, z = pos.getZ(i) / hl;
+      pos.setY(i, pos.getY(i) + 0.0011 * (1 - x * x) + 0.0004 * (1 - z * z));
+    }
+    pos.needsUpdate = true; geo.computeVertexNormals();
+    return { ...t, geo };
+  });
 }
+const KARTEN_BREITE = (400 / 580) / (0.063 / 0.088);
 
 export function karte3d(k = -1) {
   kartenTeile();
   const g = new THREE.Group();
   for (const t of kartenGeo) {
     const mat = t.mat.clone();
-    if (t.name === 'KarteVorne') { mat.map = k >= 0 ? kartenTextur(k) : kartenTextur(-1); mat.color.set('#ffffff'); g.userData.vorne = mat; }
-    else if (t.name === 'KarteHinten') { mat.map = kartenTextur(-1); mat.color.set('#ffffff'); }
     mat.roughness = 0.42; mat.metalness = 0;
+    if (t.name === 'KarteVorne' || t.name === 'KarteHinten') {
+      // bedrucktes Kartenpapier: leicht glänzend, etwas Eigenhelligkeit, damit die Karten gut lesbar bleiben
+      mat.map = t.name === 'KarteVorne' ? kartenTextur(k) : kartenTextur(-1);
+      mat.color.set('#ffffff'); mat.emissive.set('#ffffff'); mat.emissiveMap = mat.map; mat.emissiveIntensity = 0.22;
+      mat.roughness = 0.32; mat.envMapIntensity = 0.7;
+      if (t.name === 'KarteVorne') g.userData.vorne = mat;
+    }
     const m = new THREE.Mesh(t.geo, mat); m.castShadow = true; m.receiveShadow = true;
     g.add(m);
   }
@@ -31,7 +48,7 @@ export function karte3d(k = -1) {
 }
 export function karteSetzen(g, k) {
   g.userData.k = k;
-  if (g.userData.vorne) { g.userData.vorne.map = kartenTextur(k); g.userData.vorne.needsUpdate = true; }
+  if (g.userData.vorne) { const m = g.userData.vorne; m.map = m.emissiveMap = kartenTextur(k); m.needsUpdate = true; }
 }
 export const Q_OFFEN = new THREE.Quaternion();
 export const Q_VERDECKT = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI);

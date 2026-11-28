@@ -220,51 +220,40 @@ export function kesselTexturen() {
 }
 
 /* ---------- Karten ---------- */
+// Vorderseiten aus public/karten/<k>.webp (k = farbe*13 + rang; Vektorkarten "SVG-cards 1.3"), Rückseite im LGH-Look
 const kartenCache = {};
-const FARB_ZEICHEN = ['♠', '♥', '♦', '♣'];
+const kartenBilder = {};
+const KW = 400, KH = 580;
+function kartenBild(k) {
+  const n = k < 0 ? 'rueckseite' : k;
+  if (!kartenBilder[n]) kartenBilder[n] = new Promise((ok) => {
+    const im = new Image(); im.decoding = 'async';
+    im.onload = () => ok(im); im.onerror = () => ok(null);
+    im.src = `/karten/${n}.webp`;
+  });
+  return kartenBilder[n];
+}
+export function kartenVorladen() {
+  const l = [kartenBild(-1)]; for (let k = 0; k < 52; k++) l.push(kartenBild(k));
+  return Promise.all(l);
+}
 export function kartenTextur(k) {
+  if (k < 0) k = -1;
   if (kartenCache[k]) return kartenCache[k];
-  const W = 256, H = 358;
-  const [c, g] = canvas(W, H);
-  if (k < 0) { // Rückseite
-    const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#1f5fb8'); gr.addColorStop(1, '#0f3a7c');
-    g.fillStyle = gr; g.fillRect(0, 0, W, H);
-    g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 8; rundRechteck(g, 14, 14, W - 28, H - 28, 14); g.stroke();
-    g.save(); g.beginPath(); rundRechteck(g, 22, 22, W - 44, H - 44, 10); g.clip();
-    g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 3;
-    for (let i = -H; i < W + H; i += 22) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + H, H); g.stroke(); g.beginPath(); g.moveTo(i, H); g.lineTo(i + H, 0); g.stroke(); }
-    g.restore();
-    g.fillStyle = '#ffd34d'; g.font = '800 italic 54px BC'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.beginPath(); g.arc(W / 2, H / 2, 54, 0, Math.PI * 2); g.fillStyle = '#0d3470'; g.fill(); g.strokeStyle = '#ffd34d'; g.lineWidth = 5; g.stroke();
-    g.fillStyle = '#ffd34d'; g.fillText('lgh', W / 2, H / 2 + 2);
-  } else {
-    const rang = k % 13, farbe = (k / 13) | 0;
-    const rot = farbe === 1 || farbe === 2;
-    const farbCol = rot ? '#d3201b' : '#141414';
-    g.fillStyle = '#fbfbf8'; g.fillRect(0, 0, W, H);
-    g.strokeStyle = '#d8d8d2'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, W - 3, H - 3);
-    const R = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'B', 'D', 'K', 'A'][rang];
-    g.fillStyle = farbCol; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-    // großer Index oben links (gut lesbar auf dem Handy)
-    g.font = (R === '10' ? '800 104px BC' : '800 118px BC');
-    g.fillText(R, 62, 112);
-    g.font = '96px serif'; g.fillText(FARB_ZEICHEN[farbe], 62, 200);
-    // Bild/Farbzeichen groß unten rechts
-    if (rang >= 9 && rang <= 11) {
-      g.save(); g.translate(170, 262);
-      g.fillStyle = rot ? '#fde3e0' : '#e4ebf5'; rundRechteck(g, -68, -88, 136, 176, 12); g.fill();
-      g.strokeStyle = farbCol; g.lineWidth = 4; g.stroke();
-      // Krone
-      g.fillStyle = '#e9a420'; g.beginPath(); g.moveTo(-40, -30); g.lineTo(-40, -62); g.lineTo(-20, -44); g.lineTo(0, -70); g.lineTo(20, -44); g.lineTo(40, -62); g.lineTo(40, -30); g.closePath(); g.fill();
-      g.fillStyle = farbCol; g.font = '800 92px BC'; g.textAlign = 'center'; g.fillText(R, 0, 52);
-      g.restore();
-    } else {
-      g.font = '170px serif'; g.textAlign = 'center'; g.fillStyle = farbCol; g.fillText(FARB_ZEICHEN[farbe], 172, 318);
-    }
-  }
-  const t = textur(c); kartenCache[k] = t;
+  const [c, g] = canvas(KW, KH);
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, KW, KH);
+  const t = textur(c);
+  t.anisotropy = 8; t.generateMipmaps = true;
+  kartenBild(k).then((im) => {
+    if (im) g.drawImage(im, 0, 0, KW, KH);
+    // feine Kante, damit die Karte auf hellem Filz nicht verschwimmt
+    g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 3; rundRechteck(g, 1.5, 1.5, KW - 3, KH - 3, 22); g.stroke();
+    t.needsUpdate = true;
+  });
+  kartenCache[k] = t;
   return t;
 }
+export const kartenUrl = (k) => `/karten/${k < 0 ? 'rueckseite' : k}.webp`;
 
 /* ---------- Chips ---------- */
 export const CHIP_WERTE = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000, 2500000, 5000000];

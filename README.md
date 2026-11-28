@@ -26,3 +26,6 @@ Im Hub meldet sich das Casino automatisch über das Hub-Konto an: Das Spiel frag
 ## Entwicklung
 
 `npm run build` (Client bündeln), `npm run dev` (lokal mit wrangler), `npm test`.
+
+## Fremde Inhalte
+- Spielkarten: „SVG-cards 1.3“ (Vector Playing Cards, LGPL 2.1), als Bilder in `public/karten/`; Rückseite im LGH-Look selbst gestaltet
