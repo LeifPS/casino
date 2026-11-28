@@ -341,6 +341,17 @@ export function chipsFuer(betrag, max = 24) {
   if (rest > 0 && !l.length) l.push(CHIP_WERTE[0]);
   return l;
 }
+// Spieler-Stack: viele Chips in kleineren Werten (größter Wert etwa ein Zwölftel des Stacks), damit echte Türme entstehen
+export function chipsStack(betrag, max = 22) {
+  const grenze = Math.max(CHIP_WERTE[0], betrag / 12);
+  const l = []; let rest = Math.round(betrag);
+  for (let i = CHIP_WERTE.length - 1; i >= 0 && l.length < max; i--) {
+    if (CHIP_WERTE[i] > grenze) continue;
+    while (rest >= CHIP_WERTE[i] && l.length < max) { l.push(CHIP_WERTE[i]); rest -= CHIP_WERTE[i]; }
+  }
+  if (!l.length && betrag > 0) l.push(CHIP_WERTE[0]);
+  return l;
+}
 // Chip als kleines Bild für die Chipleiste
 export function chipBild(wert, px = 116) {
   const [c, g] = canvas(px, px);

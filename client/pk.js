@@ -2,7 +2,7 @@
 import { SYM } from './zeichen.js';
 import { THREE, modell, fliegen, tween, ease } from './szene.js';
 import { pokerFilz } from './texturen.js';
-import { karte3d, qKarte, umdrehen, ChipStapel, dealerButton } from './objekte.js';
+import { karte3d, qKarte, umdrehen, ChipStapel, dealerButton, KARTEN_SKALA } from './objekte.js';
 import { bewerte, handName } from '../src/spiele/poker.js';
 import { el, fmt, kurz, chips } from './ui.js';
 import { sessel } from './tischansicht.js';
@@ -11,9 +11,13 @@ import { ton } from './ton.js';
 const H = 0.76;
 const V = (x, y, h = 0) => new THREE.Vector3(x, H + h, -y);
 const SITZE = [[0, -0.98], [-1.22, -0.42], [-0.98, 0.6], [0, 0.72], [0.98, 0.6], [1.22, -0.42]];
-const KARTEN = [[0.13, -0.38], [-0.86, -0.26], [-0.7, 0.34], [0, 0.36], [0.7, 0.34], [0.86, -0.26]];
-const EINSATZ = [[-0.12, -0.3], [-0.64, -0.18], [-0.52, 0.22], [-0.16, 0.24], [0.52, 0.22], [0.64, -0.18]];
-const GEBER = V(0, 0.42, 0.05);
+const KARTEN = [[0.13, -0.38], [-0.86, -0.26], [-0.7, 0.3], [0, 0.27], [0.7, 0.3], [0.86, -0.26]];
+const EINSATZ = [[-0.12, -0.3], [-0.64, -0.18], [-0.52, 0.18], [-0.17, 0.17], [0.52, 0.18], [0.64, -0.18]];
+// Kartenstapel rechts vom Board, abgeworfene Karten daneben (Muck), Chipstapel der Spieler vor ihren Plätzen
+const STAPEL_POS = V(0.47, 0.07, 0);
+const GEBER = V(0.47, 0.07, 0.03);
+const MUCK = V(0.5, -0.16, 0.003);
+const STACKS = [[-0.3, -0.33], [-0.84, -0.06], [-0.48, 0.3], [0.2, 0.27], [0.48, 0.3], [0.84, -0.06]];
 const TOPF = V(0, -0.15, 0.001);
 
 export class PokerSpiel {
@@ -33,6 +37,15 @@ export class PokerSpiel {
     for (const [x, y] of SITZE) sessel(this.b.wurzel, x * 1.2, -y * 1.3, 0, 0).scale.setScalar(0.7);
     this.button = dealerButton(); this.button.position.copy(V(0, 0, 0.004)); this.b.wurzel.add(this.button);
     this.topf = new ChipStapel(this.b.wurzel, TOPF, { spalten: 12, maxChips: 40 });
+    // Kartenstapel: echte Karten übereinander, leicht unordentlich
+    this.deck = new THREE.Group(); this.deck.position.copy(STAPEL_POS); this.b.wurzel.add(this.deck);
+    for (let i = 0; i < 30; i++) {
+      const c = karte3d(-1); c.quaternion.copy(qKarte(false, (Math.random() - 0.5) * 0.04));
+      c.position.set((Math.random() - 0.5) * 0.002, 0.0006 + i * 0.00065, (Math.random() - 0.5) * 0.002); c.scale.multiplyScalar(0.9);
+      this.deck.add(c);
+    }
+    this.stacks = {};
+    this.muck = [];
     this.topfLabel = el('div', { class: 'board-info versteckt' });
     this.b.anheften(this.topfLabel, V(0, -0.2, 0.0), [0, 26]);
     this.handLabel = el('div', { class: 'hand-name versteckt' });
@@ -123,6 +136,13 @@ export class PokerSpiel {
       for (let p = 0; p < 6; p++) this.status(p, '');
     }
     if (z.phase !== 'ende') this.topf.setzen(z.topf);
+    // Chipstapel der Spieler (ihr Stack vor dem Platz)
+    for (let p = 0; p < z.pk.length; p++) {
+      const d = this.a.anzeigePlatz(p), s = z.pk[p];
+      if (!this.stacks[d]) { const o = STACKS[d]; this.stacks[d] = new ChipStapel(this.b.wurzel, V(o[0], o[1], 0.001), { maxChips: 22 }); this.stacks[d].kompakt = true; }
+      const ziel = s && this.a.z.plaetze[p] ? s.stack : 0;
+      if (this.stacks[d].betrag !== ziel) this.stacks[d].setzen(ziel);
+    }
     // Board
     for (let i = this.board.length; i < z.board.length; i++) {
       const c = karte3d(-1); c.position.copy(GEBER); c.quaternion.copy(qKarte(false)); this.b.wurzel.add(c);
@@ -138,6 +158,8 @@ export class PokerSpiel {
       if (!s || !l || !s.karten) continue;
       for (let i = 0; i < 2; i++) if (l[i] && s.karten[i] >= 0 && l[i].userData.k !== s.karten[i]) {
         const o = this.kartenOrt(p, i); ton('aufdecken'); umdrehen(l[i], s.karten[i], o.dreh, 320);
+        // aufgedeckte Karten der Gegner etwas größer und Richtung Tischmitte, damit man sie gut sieht
+        if (!o.gross) { const c = l[i], s0 = c.scale.x, z0 = c.position.clone(), zl = o.pos.clone().lerp(V(0, 0, 0.003), 0.12); tween(320, (q) => { c.scale.setScalar(s0 + (KARTEN_SKALA * 0.98 - s0) * q); c.position.lerpVectors(z0, zl, q); }); }
       }
     }
     // Ende der Hand
@@ -176,7 +198,12 @@ export class PokerSpiel {
   folden(p) {
     const l = this.karten[p]; if (!l) return;
     delete this.karten[p];
-    l.forEach((c, i) => fliegen(c, GEBER.clone().add(new THREE.Vector3(0, 0, 0.1)), { dauer: 350, hoehe: 0.06, dreh: qKarte(false, 1), verz: i * 40 }).then(() => this.b.wurzel.remove(c)));
+    // abgeworfene Karten bleiben verdeckt im Muck liegen, bis die Hand vorbei ist
+    l.forEach((c, i) => {
+      const n = this.muck.length; this.muck.push(c);
+      const ziel = MUCK.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.05, n * 0.0007, (Math.random() - 0.5) * 0.04));
+      fliegen(c, ziel, { dauer: 350, hoehe: 0.06, dreh: qKarte(false, 0.6 + Math.random() * 1.8), verz: i * 40 });
+    });
     ton('karte');
   }
 
@@ -209,6 +236,8 @@ export class PokerSpiel {
   aufraeumenHand() {
     for (const p in this.karten) for (const c of this.karten[p]) c && this.b.wurzel.remove(c);
     this.karten = {};
+    for (const c of this.muck) this.b.wurzel.remove(c);
+    this.muck = [];
     for (const c of this.board) this.b.wurzel.remove(c);
     this.board = [];
     for (const p in this.labels) this.b.loesen(this.labels[p]);

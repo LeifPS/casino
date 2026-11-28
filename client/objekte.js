@@ -1,6 +1,6 @@
 // 3D-Objekte: Karten, Chipstapel, Dealer-Button – aus den Blender-Modellen
 import { THREE, modellRoh, modellTeile, tween, ease, fliegen } from './szene.js';
-import { kartenTextur, chipTexturen, chipsFuer } from './texturen.js';
+import { kartenTextur, chipTexturen, chipsFuer, chipsStack } from './texturen.js';
 
 export const KARTEN_SKALA = 2.1;
 export const CHIP_SKALA = 1.7;
@@ -33,7 +33,7 @@ export function karte3d(k = -1) {
     if (t.name === 'KarteVorne' || t.name === 'KarteHinten') {
       // bedrucktes Kartenpapier: leicht glänzend, etwas Eigenhelligkeit, damit die Karten gut lesbar bleiben
       mat.map = t.name === 'KarteVorne' ? kartenTextur(k) : kartenTextur(-1);
-      mat.color.set('#ffffff'); mat.emissive.set('#ffffff'); mat.emissiveMap = mat.map; mat.emissiveIntensity = 0.22;
+      mat.color.setScalar(0.55); mat.emissive.set('#ffffff'); mat.emissiveMap = mat.map; mat.emissiveIntensity = 0.14;
       mat.roughness = 0.32; mat.envMapIntensity = 0.7;
       mat.toneMapped = false; // echte Kartenfarben (sonst wird Rot orange)
       if (t.name === 'KarteVorne') g.userData.vorne = mat;
@@ -107,7 +107,9 @@ export class ChipStapel {
     this.g = new THREE.Group(); this.g.position.copy(pos); parent.add(this.g);
     this.betrag = 0; this.spalten = spalten; this.maxChips = maxChips;
   }
+  // kompakt: höchstens 4 Türme dicht beieinander (wie ein echter Spieler-Stack), sonst eine Reihe nach Wert
   setzen(betrag, animiert = false, von = null) {
+    if (this.kompakt) return this.setzenKompakt(betrag);
     if (betrag === this.betrag) return;
     const alt = this.betrag; this.betrag = betrag;
     while (this.g.children.length) this.g.remove(this.g.children[0]);
@@ -133,6 +135,24 @@ export class ChipStapel {
         const ziel = c.position.clone();
         if (start) { c.position.copy(start).add(new THREE.Vector3(0, i * CHIP_H, 0)); fliegen(c, ziel, { dauer: 380, hoehe: 0.12, verz: i * 18 }); }
         else { c.position.y += 0.08; tween(240, (p) => { c.position.y = ziel.y + 0.08 * (1 - p); }, ease.zurueck, i * 15); }
+      });
+    }
+  }
+  setzenKompakt(betrag) {
+    if (betrag === this.betrag) return;
+    this.betrag = betrag;
+    while (this.g.children.length) this.g.remove(this.g.children[0]);
+    if (betrag <= 0) return;
+    const l = chipsStack(betrag, this.maxChips).sort((a, b) => b - a);
+    const n = Math.min(4, Math.max(1, Math.ceil(l.length / 6)));
+    const proTurm = Math.ceil(l.length / n), d = 0.0205 * CHIP_SKALA * 2.04;
+    const ort = [[0, 0], [d, 0], [d * 0.5, -d * 0.86], [-d * 0.5, -d * 0.86]];
+    for (let t = 0; t < n; t++) {
+      const teil = l.slice(t * proTurm, (t + 1) * proTurm);
+      teil.forEach((w, i) => {
+        const c = chip3d(w);
+        c.position.set(ort[t][0] - d * 0.25 + (Math.random() - .5) * 0.0012, CHIP_H * (i + 0.5), ort[t][1] + d * 0.3 + (Math.random() - .5) * 0.0012);
+        this.g.add(c);
       });
     }
   }
