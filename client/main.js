@@ -6,6 +6,7 @@ import { vorladen } from './szene.js';
 import { lobbyZeigen, lobbyInit } from './lobby.js';
 import { TischAnsicht } from './tischansicht.js';
 import * as B from './belohnungen.js';
+import { musik } from './ton.js';
 
 const wurzel = $('#app');
 let lobbyWeg = null, tisch = null;
@@ -28,11 +29,13 @@ function zurLobby() {
   tisch = null;
   if (lobbyWeg) lobbyWeg();
   lobbyWeg = lobbyZeigen(wurzel);
+  musik('lobby');
   laden().catch(() => { });
 }
 function tischOeffnen(id) {
   if (lobbyWeg) { lobbyWeg(); lobbyWeg = null; }
   tisch = new TischAnsicht(wurzel, id, zurLobby);
+  musik({ pk: 'poker', bj: 'blackjack', rl: 'roulette' }[id.slice(0, 2)]);
 }
 lobbyInit(tischOeffnen);
 

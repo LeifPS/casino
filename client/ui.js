@@ -1,5 +1,5 @@
 // Kleine Helfer für die Oberfläche: Elemente, Zahlen, Dialoge, Hinweise, Belohnungs-Effekte
-import { ton } from './ton.js';
+import { ton, musikDucken } from './ton.js';
 
 export function el(tag, attr = {}, ...kinder) {
   const e = document.createElement(tag);
@@ -75,7 +75,7 @@ export function dialog({ titel, inhalt, fuss, breite, beimSchliessen, ohneZu }) 
 
 /* ---------- Belohnung: großer Betrag + Chips fliegen zum Kontostand ---------- */
 export function belohnung(betrag, unten = '', ziel = null) {
-  ton('gewinnGross');
+  ton('gewinnGross'); musikDucken(3);
   const b = el('div', { class: 'belohnung' }, el('div', { class: 'strahlen' }),
     el('div', { class: 'box titel' }, el('div', { class: 'gross', html: '+' + fmt(betrag) }), unten ? el('div', { class: 'klein' }, unten) : null));
   document.body.append(b);

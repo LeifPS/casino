@@ -6,7 +6,7 @@ import { tischVerbinden } from './api.js';
 import { konto, chipsSetzen, zeitAbgleich } from './konto.js';
 import { kontoNeuigkeit, chipsDialog } from './belohnungen.js';
 import { kopfleiste } from './lobby.js';
-import { ton } from './ton.js';
+import { ton, musikIstAn, musikSetzen } from './ton.js';
 import { BlackjackSpiel } from './bj.js';
 import { RouletteSpiel } from './rl.js';
 import { PokerSpiel } from './pk.js';
@@ -39,7 +39,8 @@ export class TischAnsicht {
     this.kontoChipsEl = el('span', { class: 'zahl' });
     const kc = el('div', { class: 'konto-chips' }, this.kontoChipsEl, el('button', { class: 'plus', onclick: () => { ton('klick'); chipsDialog(); } }, '+'));
     this.oben = el('div', { class: 'tisch-oben-rechts' }, kc,
-      el('button', { class: 'knopf dunkel', onclick: () => this.verlassen() }, 'Tisch verlassen'));
+      el('button', { class: 'knopf dunkel', onclick: () => this.verlassen() }, 'Tisch verlassen'),
+      this.musikK = el('button', { class: 'knopf dunkel', title: 'Musik an/aus', onclick: () => { musikSetzen(!musikIstAn()); this.musikK.textContent = musikIstAn() ? '♫ Musik an' : '♫ Musik aus'; ton('klick'); } }, musikIstAn() ? '♫ Musik an' : '♫ Musik aus'));
     this.ebene.append(this.titel, this.oben);
     // Unten: Chat + Aktionen
     this.chatZeilen = el('div', { class: 'zeilen' });

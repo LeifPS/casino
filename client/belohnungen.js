@@ -3,7 +3,7 @@ import { el, fmt, kurz, chips, dialog, toast, belohnung, dauer, IKON } from './u
 import { api, sitzungSetzen } from './api.js';
 import { konto, laden, setzen, chipsSetzen, serverJetzt } from './konto.js';
 import { avatarSvg, AVATAR_OPTIONEN, zufallsAvatar } from './avatar.js';
-import { ton, tonAn, tonSetzen } from './ton.js';
+import { ton, tonAn, tonSetzen, musikIstAn, musikSetzen, musikLautstaerke, musikLautSetzen, musikDucken } from './ton.js';
 
 /* ---------- Glücksrad ---------- */
 const RAD_FARBEN = ['#e5383b', '#1d6cc0', '#2fa52f', '#7a3fb5', '#e9a420', '#1aa3b8'];
@@ -244,8 +244,14 @@ export function einstellungenDialog() {
   const qk = el('button', { class: 'knopf dunkel' }, q === 'hoch' ? 'Hoch' : 'Schnell');
   qk.onclick = () => { const n = qk.textContent === 'Hoch' ? 'schnell' : 'hoch'; try { localStorage.setItem('casino.qualitaet', n); } catch (e) { } qk.textContent = n === 'hoch' ? 'Hoch' : 'Schnell'; toast('Gilt ab dem nächsten Tisch'); };
   const zeile = (t, s, k) => el('div', { class: 'liste-zeile', style: 'padding:12px' }, el('div', { class: 'nm' }, t, el('small', {}, s)), k);
+  const musikK = el('button', { class: 'knopf ' + (musikIstAn() ? 'gruen' : 'dunkel') }, musikIstAn() ? 'An' : 'Aus');
+  musikK.onclick = () => { musikSetzen(!musikIstAn()); musikK.className = 'knopf ' + (musikIstAn() ? 'gruen' : 'dunkel'); musikK.textContent = musikIstAn() ? 'An' : 'Aus'; ton('klick'); };
+  const regler = el('input', { type: 'range', min: 0, max: 100, value: Math.round(musikLautstaerke() * 100), style: 'width:140px;accent-color:#ffd34d' });
+  regler.oninput = () => musikLautSetzen(regler.value / 100);
   const inhalt = el('div', {},
-    zeile('Ton', 'Geräusche von Karten, Chips und Kugel', tonK),
+    zeile('Musik', 'Eigene Musik in Lobby, Poker, Blackjack und Roulette', musikK),
+    zeile('Musiklautstärke', 'Töne bleiben gleich laut', regler),
+    zeile('Töne', 'Karten, Chips, Kugel, Gewinne', tonK),
     zeile('Grafik', '„Schnell“ für ältere Geräte (weniger Schatten)', qk),
     zeile('Konto', konto.ich.art === 'hub' ? 'Verbunden mit deinem Leif-Game-Hub-Konto' : 'Gastkonto – auf diesem Gerät gespeichert', el('span', {})),
     el('div', { style: 'text-align:center;color:#8fb3da;font:500 12px B;margin-top:10px' }, 'Nur Spielgeld – kein Echtgeld, nichts zu kaufen.'));
@@ -254,7 +260,7 @@ export function einstellungenDialog() {
 
 /* ---------- Level-Aufstieg / Turnierpreis ---------- */
 export function levelAufstieg(l) {
-  ton('level');
+  ton('level'); musikDucken(3);
   const box = el('div', { style: 'text-align:center' },
     el('div', { class: 'titel', style: 'font-size:64px;color:#ffd34d;line-height:1' }, 'Level ' + l.level),
     el('div', { style: 'font:600 16px B;color:#cfe6ff;margin:8px 0 12px' }, 'Glückwunsch! Du bist aufgestiegen.'),
