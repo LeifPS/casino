@@ -8,6 +8,7 @@ import { RouletteSteuerung } from './tische/rl.js';
 import { PokerSteuerung } from './tische/pk.js';
 
 const EMOJIS = 12;
+const LAENDER = ['de', 'at', 'ch', 'nl', 'fr', 'it', 'pl', 'es', 'tr'];
 
 export class Tisch {
   constructor(state, env) {
@@ -58,7 +59,9 @@ export class Tisch {
     }
     // dieselbe Person doppelt verbunden: alte Verbindung schließen
     for (const [ws, v] of this.verb) if (v.sid === sid) { try { ws.close(4000, 'woanders'); } catch (e) { } this.verb.delete(ws); }
-    const v = { sid, profil };
+    // Land für die Flagge wie bei den Mitspielern (aus der Verbindung; unbekannte Länder zeigen Deutschland)
+    const cc = String((request.cf && request.cf.country) || '').toLowerCase();
+    const v = { sid, profil, land: LAENDER.includes(cc) ? cc : 'de' };
     this.verb.set(server, v);
     server.addEventListener('message', (e) => this.nachricht(server, e.data));
     server.addEventListener('close', () => this.weg(server));
@@ -96,7 +99,7 @@ export class Tisch {
       this.botGeht(bi, true);
       p = bi;
     }
-    const sitz = { typ: 'mensch', id: v.sid, name: v.profil.name, av: v.profil.av, level: v.profil.level, chips: v.profil.chips, ws, weg: false };
+    const sitz = { typ: 'mensch', id: v.sid, name: v.profil.name, av: v.profil.av, level: v.profil.level, chips: v.profil.chips, land: v.land, ws, weg: false };
     if (this.st.vorHinsetzen) { const ok = await this.st.vorHinsetzen(sitz, v); if (!ok) return; }
     this.plaetze[p] = sitz;
     K.tischSetzen(this.db, v.sid, this.info.id);
