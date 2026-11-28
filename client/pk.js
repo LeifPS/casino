@@ -17,7 +17,6 @@ const EINSATZ = [[-0.12, -0.3], [-0.64, -0.18], [-0.52, 0.18], [-0.17, 0.17], [0
 const STAPEL_POS = V(0.47, 0.07, 0);
 const GEBER = V(0.47, 0.07, 0.03);
 const MUCK = V(0.5, -0.16, 0.003);
-const STACKS = [[-0.3, -0.33], [-0.84, -0.06], [-0.48, 0.3], [0.2, 0.27], [0.48, 0.3], [0.84, -0.06]];
 const TOPF = V(0, -0.15, 0.001);
 
 export class PokerSpiel {
@@ -44,7 +43,6 @@ export class PokerSpiel {
       c.position.set((Math.random() - 0.5) * 0.002, 0.0006 + i * 0.00065, (Math.random() - 0.5) * 0.002); c.scale.multiplyScalar(0.9);
       this.deck.add(c);
     }
-    this.stacks = {};
     this.muck = [];
     this.topfLabel = el('div', { class: 'board-info versteckt' });
     this.b.anheften(this.topfLabel, V(0, -0.2, 0.0), [0, 26]);
@@ -136,13 +134,6 @@ export class PokerSpiel {
       for (let p = 0; p < 6; p++) this.status(p, '');
     }
     if (z.phase !== 'ende') this.topf.setzen(z.topf);
-    // Chipstapel der Spieler (ihr Stack vor dem Platz)
-    for (let p = 0; p < z.pk.length; p++) {
-      const d = this.a.anzeigePlatz(p), s = z.pk[p];
-      if (!this.stacks[d]) { const o = STACKS[d]; this.stacks[d] = new ChipStapel(this.b.wurzel, V(o[0], o[1], 0.001), { maxChips: 22 }); this.stacks[d].kompakt = true; }
-      const ziel = s && this.a.z.plaetze[p] ? s.stack : 0;
-      if (this.stacks[d].betrag !== ziel) this.stacks[d].setzen(ziel);
-    }
     // Board
     for (let i = this.board.length; i < z.board.length; i++) {
       const c = karte3d(-1); c.position.copy(GEBER); c.quaternion.copy(qKarte(false)); this.b.wurzel.add(c);
