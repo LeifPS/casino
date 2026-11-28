@@ -99,7 +99,7 @@ function chipMaterial(wert, teil) {
     const t = chipTexturen(wert);
     const base = chipGeo.find((x) => x.name === (teil === 'f' ? 'ChipFlaeche' : 'ChipRand')).mat;
     // Ton-Chip mit leichter Lackschicht: matter Grund, feiner Glanz obendrauf
-    const m = new THREE.MeshPhysicalMaterial({ map: teil === 'f' ? t.flaeche : t.rand, roughness: 0.55, metalness: 0, clearcoat: 0.45, clearcoatRoughness: 0.35, envMapIntensity: 0.9 });
+    const m = new THREE.MeshPhysicalMaterial({ map: teil === 'f' ? t.flaeche : t.rand, color: 0xd8d8d8, roughness: 0.6, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.4, envMapIntensity: 0.5 });
     void base;
     chipMats[key] = m;
   }

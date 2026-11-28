@@ -271,7 +271,7 @@ export const kartenUrl = (k) => `/karten/${k < 0 ? 'rueckseite' : k}.webp`;
 
 /* ---------- Chips ---------- */
 export const CHIP_WERTE = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000, 2500000, 5000000];
-const CHIP_FARBEN = ['#7a8794', '#2e9d4a', '#e98b1a', '#1b1b1b', '#e05a9b', '#7b3fc0', '#d8a51e', '#1a8fa6', '#c62828', '#2e7d32', '#1565c0', '#ef6c00', '#c62828', '#2e9d4a', '#1565c0', '#ef6c00', '#6a1b9a', '#111'];
+const CHIP_FARBEN = ['#5f6b78', '#12963f', '#ec7600', '#1b1b1b', '#e0267f', '#7024c8', '#eaa800', '#0896b6', '#d6141d', '#178a33', '#1a56c9', '#f45f00', '#c4101a', '#0f8a3b', '#1446b5', '#e85500', '#6514a0', '#111'];
 export function chipFarbe(w) { const i = CHIP_WERTE.indexOf(w); return CHIP_FARBEN[i < 0 ? 0 : i]; }
 const chipCache = {};
 // Passt zum Blender-Modell: Mittel-Inlay bis 0.60 R, Goldlippe, Rille, Außenring mit 6 Kanten-Einlagen (je 20°, mittig bei 0°, 60°, ...)
@@ -294,15 +294,11 @@ export function chipTexturen(wert) {
   // Schlichtes Design nach echtem Poker-Chip: Grundfarbe, 6 weiße Kanten-Einlagen mit zwei Strichen,
   // weißer Ring, Mitte in Chipfarbe mit feinem Linienkranz, Wert zweimal (gegenüber) und die vier Farben
   g.fillStyle = f; g.fillRect(0, 0, S, S);
-  for (let k = 0; k < 6; k++) {
-    const m = k * Math.PI / 3, w = Math.PI / 18;
-    g.beginPath(); g.arc(M, M, R * 1.02, m - w, m + w); g.arc(M, M, R * 0.69, m + w, m - w, true); g.closePath();
+  // 8 schmale, schlichte Einlagen am Rand
+  for (let k = 0; k < 8; k++) {
+    const m = k * Math.PI / 4, w = Math.PI / 30;
+    g.beginPath(); g.arc(M, M, R * 1.02, m - w, m + w); g.arc(M, M, R * 0.74, m + w, m - w, true); g.closePath();
     g.fillStyle = ein; g.fill();
-    // zwei kurze Striche in Chipfarbe am äußeren Rand der Einlage
-    g.save(); g.translate(M, M); g.rotate(m);
-    g.fillStyle = f;
-    for (const o of [-0.45, 0.45]) { g.save(); g.rotate(o * w); g.fillRect(R * 0.9, -3.5, R * 0.14, 7); g.restore(); }
-    g.restore();
   }
   // weißer Ring (Rille und Lippe des Modells)
   g.beginPath(); g.arc(M, M, R * 0.695, 0, Math.PI * 2); g.arc(M, M, R * 0.6, 0, Math.PI * 2, true); g.fillStyle = ein; g.fill('evenodd');
@@ -332,10 +328,9 @@ export function chipTexturen(wert) {
   const RW = 1024, RH = 64;
   const [c2, g2] = canvas(RW, RH);
   g2.fillStyle = f; g2.fillRect(0, 0, RW, RH);
-  for (let k = 0; k <= 6; k++) {
-    const x = k / 6 * RW, w = RW / 18;
+  for (let k = 0; k <= 8; k++) {
+    const x = k / 8 * RW, w = RW / 30;
     g2.fillStyle = ein; g2.fillRect(x - w / 2, 0, w, RH);
-    g2.fillStyle = f; g2.fillRect(x - w * 0.28, 0, 4, RH); g2.fillRect(x + w * 0.28 - 4, 0, 4, RH);
   }
   // feine Rillen quer und weiche Schattierung oben/unten
   for (let x = 0; x < RW; x += 6) { g2.fillStyle = 'rgba(0,0,0,.07)'; g2.fillRect(x, 0, 2, RH); }

@@ -59,7 +59,7 @@ export class BlackjackSpiel {
       // jede Mulde unterschiedlich voll, wie bei einem echten Croupier
       const n = 14 + ((k * 7) % 9);
       for (const m of teile) {
-        const mat = new THREE.MeshPhysicalMaterial({ map: m.name === 'ChipFlaeche' ? t.flaeche : t.rand, roughness: 0.55, clearcoat: 0.45, clearcoatRoughness: 0.35 });
+        const mat = new THREE.MeshPhysicalMaterial({ map: m.name === 'ChipFlaeche' ? t.flaeche : t.rand, color: 0xd8d8d8, roughness: 0.6, clearcoat: 0.3, clearcoatRoughness: 0.4, envMapIntensity: 0.5 });
         const inst = new THREE.InstancedMesh(m.geo, mat, n);
         const d = new THREE.Object3D();
         for (let i = 0; i < n; i++) {
