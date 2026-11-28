@@ -1,4 +1,5 @@
 // Dialoge: Tagesbonus (Glücksrad), Gratis-Chips, Missionen, Erfolge, Ranglisten, Profil, Einstellungen, Level-Aufstieg
+import { SYM, medaille } from './zeichen.js';
 import { el, fmt, kurz, chips, dialog, toast, belohnung, dauer, IKON } from './ui.js';
 import { api, sitzungSetzen } from './api.js';
 import { konto, laden, setzen, chipsSetzen, serverJetzt } from './konto.js';
@@ -118,7 +119,7 @@ export function missionenDialog() {
     box.append(el('div', { style: 'text-align:center;color:#b9d4f2;font:600 13px B;margin-bottom:10px' }, 'Neue Missionen in ' + dauer((morgen - Date.now()) / 1000)));
     m.liste.forEach((x, i) => {
       const fertig = x.stand >= x.ziel;
-      const k = x.ab ? el('div', { class: 'titel', style: 'color:#7cf05a;font-size:18px' }, '✓') :
+      const k = x.ab ? el('div', { class: 'haken-ok', html: SYM.haken }) :
         el('button', { class: 'knopf ' + (fertig ? 'gruen puls' : 'dunkel'), disabled: !fertig, onclick: () => abholen(i) }, fertig ? 'Abholen' : el('span', { html: chips(x.chips, true) }));
       box.append(el('div', { class: 'liste-zeile', style: 'padding:12px' },
         el('div', { class: 'nm', style: 'white-space:normal' }, x.text, el('div', { class: 'fortschritt' }, el('i', { style: 'width:' + Math.min(100, x.stand / x.ziel * 100) + '%' })),
@@ -126,9 +127,9 @@ export function missionenDialog() {
     });
     const alleFertig = m.liste.every((x) => x.ab);
     box.append(el('div', { class: 'liste-zeile', style: 'padding:14px;background:linear-gradient(90deg,rgba(255,211,77,.25),rgba(0,0,0,.2))' },
-      el('div', { style: 'font-size:34px' }, '🎁'),
+      el('div', { class: 'gross-sym', html: SYM.geschenk }),
       el('div', { class: 'nm' }, 'Alle 3 Missionen geschafft', el('small', {}, 'Extra-Truhe mit ' + fmt(m.alleChips) + ' Chips')),
-      m.alle ? el('div', { class: 'titel', style: 'color:#7cf05a' }, '✓') : el('button', { class: 'knopf ' + (alleFertig ? 'gold puls' : 'dunkel'), disabled: !alleFertig, onclick: () => abholen('alle') }, 'Öffnen')));
+      m.alle ? el('div', { class: 'haken-ok', html: SYM.haken }) : el('button', { class: 'knopf ' + (alleFertig ? 'gold puls' : 'dunkel'), disabled: !alleFertig, onclick: () => abholen('alle') }, 'Öffnen')));
     return box;
   };
   const d = dialog({ titel: 'Tagesmissionen', inhalt: zeichnen() });
@@ -153,7 +154,7 @@ export function erfolgeDialog() {
       box.append(el('div', { class: 'liste-zeile', style: e.abgeholt ? 'opacity:.7' : '' },
         el('div', { style: 'width:40px;height:40px;filter:' + (e.erreicht ? 'none' : 'grayscale(1) brightness(.6)'), html: IKON.erfolg }),
         el('div', { class: 'nm', style: 'white-space:normal' }, e.name, el('small', {}, e.text)),
-        e.abgeholt ? el('div', { class: 'titel', style: 'color:#7cf05a' }, '✓') : el('button', { class: 'knopf ' + (e.erreicht ? 'gold puls' : 'dunkel'), disabled: !e.erreicht, onclick: () => abholen(e.id) }, el('span', { html: chips(e.chips, true) }))));
+        e.abgeholt ? el('div', { class: 'haken-ok', html: SYM.haken }) : el('button', { class: 'knopf ' + (e.erreicht ? 'gold puls' : 'dunkel'), disabled: !e.erreicht, onclick: () => abholen(e.id) }, el('span', { html: chips(e.chips, true) }))));
     }
     return box;
   };
@@ -212,9 +213,9 @@ export function avatarEditor(start, beiAenderung) {
     const anzeigen = () => { span.textContent = k === 'g' ? (av.g === 'w' ? 'Frau' : 'Mann') : (av[k] | 0) + 1 + ' / ' + n; };
     const step = (d) => { ton('klick'); if (k === 'g') av.g = av.g === 'w' ? 'm' : 'w'; else av[k] = ((av[k] | 0) + d + n) % n; anzeigen(); neu(); };
     anzeigen();
-    opt.append(el('div', {}, NAMEN[k]), el('div', { class: 'pfeile' }, el('button', { onclick: () => step(-1) }, '‹'), span, el('button', { onclick: () => step(1) }, '›')));
+    opt.append(el('div', {}, NAMEN[k]), el('div', { class: 'pfeile' }, el('button', { html: SYM.links, onclick: () => step(-1) }), span, el('button', { html: SYM.rechts, onclick: () => step(1) })));
   }
-  const wuerfel = el('button', { class: 'knopf dunkel', style: 'font-size:14px;padding:6px 12px;margin-top:8px', onclick: () => { Object.assign(av, zufallsAvatar()); ton('klick'); neu(); opt.querySelectorAll('.pfeile span').forEach((s) => { }); } }, '🎲 Zufall');
+  const wuerfel = el('button', { class: 'knopf dunkel', style: 'font-size:14px;padding:6px 12px;margin-top:8px', onclick: () => { Object.assign(av, zufallsAvatar()); ton('klick'); neu(); } , html: SYM.wuerfel + 'Zufall' });
   return { knoten: el('div', { class: 'av-editor' }, el('div', {}, vorschau, wuerfel), opt), av };
 }
 
@@ -273,7 +274,7 @@ export function levelAufstieg(l) {
 
 export function turnierPreisDialog(p) {
   const box = el('div', { style: 'text-align:center' },
-    el('div', { style: 'font-size:60px' }, p.platz <= 3 ? ['🥇', '🥈', '🥉'][p.platz - 1] : '🏆'),
+    el('div', { class: 'medaille-gross', html: p.platz <= 3 ? medaille(p.platz) : SYM.pokal }),
     el('div', { class: 'titel', style: 'font-size:30px' }, 'Platz ' + p.platz),
     el('div', { style: 'font:600 15px B;color:#cfe6ff;margin:6px 0 10px' }, 'im Wochenturnier mit ' + fmt(p.punkte) + ' Punkten'),
     el('div', { class: 'titel', style: 'font-size:38px;color:#ffd34d', html: '+' + chips(p.betrag) }));
@@ -290,7 +291,7 @@ export function kontoNeuigkeit(m) {
   ich.chips = m.chips; ich.xp = m.xp; ich.level = m.level; ich.xpLevel = m.xpLevel; ich.xpNaechstes = m.xpNaechstes;
   setzen({});
   for (const t of m.missionFertig || []) { toast('Mission geschafft: ' + t, 'gold'); ton('gewinn'); }
-  for (const t of m.erfolge || []) toast('🏆 Erfolg freigeschaltet: ' + t, 'gold');
+  for (const t of m.erfolge || []) toast('Erfolg freigeschaltet: ' + t, 'gold erfolg');
   if (m.levelAuf) { setTimeout(() => levelAufstieg(m.levelAuf), 600); }
   if ((m.missionFertig || []).length || (m.erfolge || []).length) laden();
 }

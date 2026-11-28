@@ -1,4 +1,5 @@
 // Texas Hold'em im Browser: 3D-Tisch, Karten, Einsätze, Pot, Aktionen mit Erhöhen-Regler
+import { SYM } from './zeichen.js';
 import { THREE, modell, fliegen, tween, ease } from './szene.js';
 import { pokerFilz } from './texturen.js';
 import { karte3d, qKarte, umdrehen, ChipStapel, dealerButton } from './objekte.js';
@@ -52,10 +53,10 @@ export class PokerSpiel {
     this.regler.oninput = () => this.reglerZeigen();
     const schnell = (t, f) => el('button', { onclick: () => { ton('klick'); this.reglerSetzen(f()); } }, t);
     this.raiseBox = el('div', { class: 'erhoehen-box versteckt' },
-      el('div', { class: 'schnell' }, schnell('Min', () => this.o.minAuf), schnell('½ Pot', () => this.o.hoechster + Math.round((this.o.topf + this.o.mitgehen) / 2)), schnell('Pot', () => this.o.hoechster + this.o.topf + this.o.mitgehen), schnell('All-in', () => this.o.maxAuf)),
+      el('div', { class: 'schnell' }, schnell('Min', () => this.o.minAuf), schnell('1/2 Pot', () => this.o.hoechster + Math.round((this.o.topf + this.o.mitgehen) / 2)), schnell('Pot', () => this.o.hoechster + this.o.topf + this.o.mitgehen), schnell('All-in', () => this.o.maxAuf)),
       this.regler, this.reglerWert,
       el('button', { class: 'aktion gruen', style: 'flex:0 0 auto;min-width:120px', onclick: () => { ton('chip'); this.zug(this.reglerBetrag() >= this.o.maxAuf ? 'allin' : 'raise', this.reglerBetrag()); } }, 'OK'),
-      el('button', { class: 'aktion', style: 'flex:0 0 auto;min-width:50px;max-width:60px', onclick: () => this.raiseBox.classList.add('versteckt') }, '×'));
+      el('button', { class: 'aktion', style: 'flex:0 0 auto;min-width:50px;max-width:60px', onclick: () => this.raiseBox.classList.add('versteckt'), html: SYM.kreuz }));
     // Vorauswahl (wenn man nicht dran ist)
     this.vorCheck = this.vorKnopf('Check / Passen', 'cf');
     this.vorCall = this.vorKnopf('Mitgehen', 'call');
@@ -67,10 +68,10 @@ export class PokerSpiel {
     this.a.aktionen.append(this.hinweis, this.raiseBox, this.knZug, this.knVor, this.knWeiter, this.knNach, this.knSitzen);
   }
   vorKnopf(t, art) {
-    const b = el('button', { class: 'aktion', style: 'opacity:.85', onclick: () => { ton('klick'); this.vorwahl = this.vorwahl === art ? null : art; this.vorZeigen(); } }, '☐ ' + t);
+    const b = el('button', { class: 'aktion', style: 'opacity:.85', onclick: () => { ton('klick'); this.vorwahl = this.vorwahl === art ? null : art; this.vorZeigen(); }, html: SYM.box + t });
     b._t = t; b._art = art; return b;
   }
-  vorZeigen() { for (const b of [this.vorCheck, this.vorCall]) { const an = this.vorwahl === b._art; b.textContent = (an ? '☑ ' : '☐ ') + b._t; b.classList.toggle('gold', an); } }
+  vorZeigen() { for (const b of [this.vorCheck, this.vorCall]) { const an = this.vorwahl === b._art; b.innerHTML = (an ? SYM.boxAn : SYM.box) + b._t; b.classList.toggle('gold', an); } }
   zug(a, auf) { this.a.senden({ t: 'zug', a, auf }); this.raiseBox.classList.add('versteckt'); this.knZug.querySelectorAll('button').forEach((b) => (b.disabled = true)); }
   raiseOeffnen() {
     const o = this.o; if (!o) return;

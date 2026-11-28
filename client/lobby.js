@@ -1,4 +1,5 @@
 // Lobby: Kopfleiste mit Konto, Banner (Turnier, Missionen), Spiele-Kacheln, Stufenwahl
+import { SYM, spielIcon } from './zeichen.js';
 import { el, fmt, kurz, chips, dialog, toast, dauer, IKON, $, zaehlen } from './ui.js';
 import { konto, beiAenderung, offen, serverJetzt, laden } from './konto.js';
 import { avatarSvg } from './avatar.js';
@@ -11,8 +12,8 @@ const SPIELE = [
   { id: 'bj', name: 'Blackjack', bild: 'bilder/blackjack.webp', gross: true },
   { id: 'rl', name: 'Roulette', bild: 'bilder/roulette.webp', gross: true },
 ];
-const BALD = [['Omaha', '🂡'], ['Slots', '🎰'], ['Sportwetten', '⚽'], ['Keno', '🎱'], ['Video Poker', '🃏'], ['Baccarat', '🂮'], ['Craps', '🎲'], ['Ultimate Hold\'em', '🤠'],
-  ['Pai Gow Poker', '🀄'], ['Set Poker', '🂾'], ['Karibisches Poker', '🌴'], ['Pokerwetten', '✖️'], ['Split Bet Poker', '♣️'], ['Spades', '♠️'], ['Flieger', '✈️'], ['Glücksrad', '🎡']];
+const BALD = ['Omaha', 'Slots', 'Sportwetten', 'Keno', 'Video Poker', 'Baccarat', 'Craps', 'Ultimate Hold\'em',
+  'Pai Gow Poker', 'Set Poker', 'Karibisches Poker', 'Pokerwetten', 'Split Bet Poker', 'Spades', 'Flieger', 'Glücksrad'];
 
 let starteTisch = null;
 export function lobbyInit(f) { starteTisch = f; }
@@ -64,7 +65,7 @@ export function kopfleiste(mitZurueck = null) {
     const ich = konto.ich; if (!ich) return;
     const rest = ich.gratis.ab - serverJetzt() / 1000;
     gratis.classList.toggle('bereit', rest <= 0);
-    gratis.innerHTML = (rest <= 0 ? '🎁 ' + kurz(ich.gratis.betrag) + ' gratis' : '🎁 ' + dauer(rest));
+    gratis.innerHTML = SYM.geschenk + (rest <= 0 ? kurz(ich.gratis.betrag) + ' gratis' : dauer(rest));
   };
   aktualisieren(ich); uhr();
   const weg = beiAenderung(aktualisieren);
@@ -85,9 +86,9 @@ export function lobbyZeigen(wurzel) {
   const inhalt = el('div', { class: 'inhalt' });
   // Banner
   const turnierB = el('button', { class: 'banner turnier', onclick: () => { ton('klick'); B.ranglistenDialog('turnier'); } },
-    el('div', { class: 'b-ikon' }, '🏆'), el('div', {}, el('div', { class: 'b-titel' }, 'Wochenturnier'), el('div', { class: 'b-text' }, 'Jeder Gewinn zählt – 1 Million für Platz 1!')), el('div', { class: 'countdown' }));
+    el('div', { class: 'b-ikon', html: SYM.pokal }), el('div', {}, el('div', { class: 'b-titel' }, 'Wochenturnier'), el('div', { class: 'b-text' }, 'Jeder Gewinn zählt – 1 Million für Platz 1!')), el('div', { class: 'countdown' }));
   const missB = el('button', { class: 'banner missionen', onclick: () => { ton('klick'); B.missionenDialog(); } },
-    el('div', { class: 'b-ikon' }, '📋'), el('div', {}, el('div', { class: 'b-titel' }, 'Tagesmissionen'), el('div', { class: 'b-text' })), el('div', { class: 'countdown' }));
+    el('div', { class: 'b-ikon', html: SYM.liste }), el('div', {}, el('div', { class: 'b-titel' }, 'Tagesmissionen'), el('div', { class: 'b-text' })), el('div', { class: 'countdown' }));
   inhalt.append(el('div', { class: 'lobby-banner' }, turnierB, missB));
   const gross = el('div', { class: 'spiele-gross' });
   for (const s of SPIELE) {
@@ -97,8 +98,8 @@ export function lobbyZeigen(wurzel) {
     k._on = on; k._sp = s.id; gross.append(k);
   }
   const klein = el('div', { class: 'spiele-klein' });
-  for (const [n, e] of BALD) klein.append(el('button', { class: 'kachel bald', onclick: () => toast(n + ' kommt bald!') },
-    el('div', { class: 'bild', style: 'font-size:clamp(30px,4vw,46px)' }, e), el('div', { class: 'nm titel' }, n), el('div', { class: 'bald-band' }, 'Bald')));
+  for (const n of BALD) klein.append(el('button', { class: 'kachel bald', onclick: () => toast(n + ' kommt bald!') },
+    el('div', { class: 'bild', html: spielIcon(n) }), el('div', { class: 'nm titel' }, n), el('div', { class: 'bald-band' }, 'Bald')));
   inhalt.append(gross, klein, el('div', { style: 'text-align:center;color:#6f95c4;font:500 12px B;margin-top:22px' }, 'Nur Spielgeld – kein Echtgeld, nichts zu kaufen.'));
   lobby.append(leiste, inhalt);
   wurzel.append(lobby);
@@ -135,7 +136,7 @@ export function stufenWahl(spiel) {
       ton('klick');
       if (gesperrt) return toast('Ab Level ' + s.level + ' freigeschaltet');
       d.schliessen(); los(spiel, s.id);
-    } }, el('div', { class: 's1' }, s.name), el('div', { class: 's2', html: text }), el('div', { class: 's3' }, sub), gesperrt ? el('div', { class: 'schloss' }, '🔒 Level ' + s.level) : null);
+    } }, el('div', { class: 's1' }, s.name), el('div', { class: 's2', html: text }), el('div', { class: 's3' }, sub), gesperrt ? el('div', { class: 'schloss', html: SYM.schloss + 'Level ' + s.level }) : null);
     box.append(k);
   }
   const jetzt = el('button', { class: 'knopf gruen gross glanz', onclick: () => { ton('klick'); d.schliessen(); los(spiel, empf.id); } }, 'Jetzt spielen');

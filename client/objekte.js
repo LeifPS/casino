@@ -9,17 +9,24 @@ const CHIP_H = 0.0033 * CHIP_SKALA;
 let kartenGeo = null, kartenMat = null;
 function kartenTeile() {
   if (kartenGeo) return;
-  kartenGeo = modellTeile('karte');
+  // Kartenformat der Bilder (400 x 632) – etwas schmaler als das alte Modell
+  kartenGeo = modellTeile('karte').map((t) => ({ ...t, geo: t.geo.clone().scale(KARTEN_BREITE, 1, 1) }));
 }
+const KARTEN_BREITE = (400 / 632) / (0.063 / 0.088);
 
 export function karte3d(k = -1) {
   kartenTeile();
   const g = new THREE.Group();
   for (const t of kartenGeo) {
     const mat = t.mat.clone();
-    if (t.name === 'KarteVorne') { mat.map = k >= 0 ? kartenTextur(k) : kartenTextur(-1); mat.color.set('#ffffff'); g.userData.vorne = mat; }
-    else if (t.name === 'KarteHinten') { mat.map = kartenTextur(-1); mat.color.set('#ffffff'); }
     mat.roughness = 0.42; mat.metalness = 0;
+    // Gesichter leicht 2D: hell und gleichmäßig, kaum Glanz – so wirken die Karten wie gedruckt und bleiben gut lesbar
+    if (t.name === 'KarteVorne' || t.name === 'KarteHinten') {
+      mat.map = t.name === 'KarteVorne' ? kartenTextur(k) : kartenTextur(-1);
+      mat.color.set('#ffffff'); mat.emissive.set('#ffffff'); mat.emissiveMap = mat.map; mat.emissiveIntensity = 0.62;
+      mat.roughness = 0.85; mat.envMapIntensity = 0.25;
+      if (t.name === 'KarteVorne') g.userData.vorne = mat;
+    }
     const m = new THREE.Mesh(t.geo, mat); m.castShadow = true; m.receiveShadow = true;
     g.add(m);
   }
@@ -31,7 +38,7 @@ export function karte3d(k = -1) {
 }
 export function karteSetzen(g, k) {
   g.userData.k = k;
-  if (g.userData.vorne) { g.userData.vorne.map = kartenTextur(k); g.userData.vorne.needsUpdate = true; }
+  if (g.userData.vorne) { const m = g.userData.vorne; m.map = m.emissiveMap = kartenTextur(k); m.needsUpdate = true; }
 }
 export const Q_OFFEN = new THREE.Quaternion();
 export const Q_VERDECKT = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI);

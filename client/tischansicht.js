@@ -1,4 +1,5 @@
 // Gemeinsame Tisch-Ansicht: 3D-Bühne, Plätze mit Avataren, Chat, Emojis, Kopfbereich, Verbindung
+import { SYM, REAKTIONEN } from './zeichen.js';
 import { Buehne, THREE, modell } from './szene.js';
 import { el, fmt, kurz, chips, toast, dialog, $ } from './ui.js';
 import { avatarSvg } from './avatar.js';
@@ -11,7 +12,6 @@ import { BlackjackSpiel } from './bj.js';
 import { RouletteSpiel } from './rl.js';
 import { PokerSpiel } from './pk.js';
 
-export const EMOJIS = ['😀', '😂', '😎', '😮', '😢', '😡', '👍', '👏', '🍀', '🔥', '💩', '🥂'];
 const FLAGGEN = { de: ['#000', '#d00', '#ffce00'], at: ['#ed2939', '#fff', '#ed2939'], nl: ['#ae1c28', '#fff', '#21468b'], fr: ['#0055a4', '#fff', '#ef4135', 'v'], it: ['#009246', '#fff', '#ce2b37', 'v'], pl: ['#fff', '#dc143c'], es: ['#aa151b', '#f1bf00', '#aa151b'], tr: ['#e30a17'], ch: ['#d52b1e'] };
 function flagge(l) {
   const f = FLAGGEN[l]; if (!f) return '';
@@ -23,6 +23,8 @@ function flagge(l) {
   else inner = `<rect width="30" height="20" fill="#d52b1e"/><path d="M13 5h4v4h4v3h-4v4h-4v-4H9V9h4z" fill="#fff"/>`;
   return `<svg class="land" viewBox="0 0 30 20">${inner}</svg>`;
 }
+
+const musikText = () => (musikIstAn() ? SYM.note + 'Musik an' : SYM.noteAus + 'Musik aus');
 
 export class TischAnsicht {
   constructor(wurzel, tischId, zurLobby) {
@@ -40,14 +42,14 @@ export class TischAnsicht {
     const kc = el('div', { class: 'konto-chips' }, this.kontoChipsEl, el('button', { class: 'plus', onclick: () => { ton('klick'); chipsDialog(); } }, '+'));
     this.oben = el('div', { class: 'tisch-oben-rechts' }, kc,
       el('button', { class: 'knopf dunkel', onclick: () => this.verlassen() }, 'Tisch verlassen'),
-      this.musikK = el('button', { class: 'knopf dunkel', title: 'Musik an/aus', onclick: () => { musikSetzen(!musikIstAn()); this.musikK.textContent = musikIstAn() ? '♫ Musik an' : '♫ Musik aus'; ton('klick'); } }, musikIstAn() ? '♫ Musik an' : '♫ Musik aus'));
+      this.musikK = el('button', { class: 'knopf dunkel', title: 'Musik an/aus', html: musikText(), onclick: () => { musikSetzen(!musikIstAn()); this.musikK.innerHTML = musikText(); ton('klick'); } }));
     this.ebene.append(this.titel, this.oben);
     // Unten: Chat + Aktionen
     this.chatZeilen = el('div', { class: 'zeilen' });
     const eingabe = el('input', { placeholder: 'Nachricht …', maxlength: 120, enterkeyhint: 'send' });
-    const emoWahl = el('div', { class: 'emo-wahl versteckt' }, EMOJIS.map((e, i) => el('button', { onclick: () => { this.senden({ t: 'emoji', e: i }); emoWahl.classList.add('versteckt'); } }, e)));
+    const emoWahl = el('div', { class: 'emo-wahl versteckt' }, REAKTIONEN.map((e, i) => el('button', { html: e, onclick: () => { this.senden({ t: 'emoji', e: i }); emoWahl.classList.add('versteckt'); } })));
     const form = el('form', { onsubmit: (e) => { e.preventDefault(); const t = eingabe.value.trim(); if (t) this.senden({ t: 'chat', text: t }); eingabe.value = ''; eingabe.blur(); } },
-      el('button', { type: 'button', class: 'emo-k', onclick: () => emoWahl.classList.toggle('versteckt') }, '😀'), eingabe, el('button', { class: 'senden' }, 'Senden'));
+      el('button', { type: 'button', class: 'emo-k', html: SYM.smiley, 'aria-label': 'Reaktion', onclick: () => emoWahl.classList.toggle('versteckt') }), eingabe, el('button', { class: 'senden' }, 'Senden'));
     this.chat = el('div', { class: 'chat', style: 'position:relative' }, emoWahl, this.chatZeilen, form);
     if (innerWidth < 760) this.chat.classList.add('zu');
     this.chatZeilen.addEventListener('click', () => { });
@@ -193,7 +195,7 @@ export class TischAnsicht {
   chatSystem(t) { this.chatZeilen.append(el('div', { class: 'sys' }, t)); this.chatZeilen.scrollTop = 1e6; }
   emoji(p, e) {
     const st = this.sitze[p]; if (!st) return;
-    const x = el('div', { class: 'emo' }, EMOJIS[e] || '🙂'); st.k.append(x); setTimeout(() => x.remove(), 2500);
+    const x = el('div', { class: 'emo', html: REAKTIONEN[e] || REAKTIONEN[0] }); st.k.append(x); setTimeout(() => x.remove(), 2500);
     ton('nachricht');
   }
   profilKarte(p) {
@@ -202,7 +204,7 @@ export class TischAnsicht {
       el('div', { class: 'titel', style: 'font-size:28px' }, s.name), el('div', { style: 'color:#b9d4f2;font:600 15px B' }, 'Level ' + s.level),
       el('div', { class: 'titel', style: 'font-size:24px;color:#ffd34d;margin-top:6px', html: chips(s.chips) }));
     if (!s.ich) inhalt.append(el('div', { style: 'display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px' },
-      EMOJIS.slice(0, 6).map((e, i) => el('button', { class: 'knopf dunkel', style: 'font-size:22px;padding:6px 10px', onclick: () => { this.senden({ t: 'emoji', e: i }); d.schliessen(); } }, e))));
+      REAKTIONEN.slice(0, 6).map((e, i) => el('button', { class: 'knopf dunkel reakt-k', html: e, onclick: () => { this.senden({ t: 'emoji', e: i }); d.schliessen(); } }))));
     const d = dialog({ titel: 'Spieler', inhalt, breite: 360 });
   }
 

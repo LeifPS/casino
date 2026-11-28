@@ -1,4 +1,5 @@
 // Kleine Helfer für die Oberfläche: Elemente, Zahlen, Dialoge, Hinweise, Belohnungs-Effekte
+import { SYM } from './zeichen.js';
 import { ton, musikDucken } from './ton.js';
 
 export function el(tag, attr = {}, ...kinder) {
@@ -62,7 +63,7 @@ export function dialog({ titel, inhalt, fuss, breite, beimSchliessen, ohneZu }) 
   if (breite) d.style.width = 'min(' + breite + 'px, 100%)';
   const schliessen = () => { schleier.remove(); beimSchliessen && beimSchliessen(); };
   const kopf = el('div', { class: 'kopf titel' }, titel || '');
-  if (!ohneZu) kopf.append(el('button', { class: 'zu', onclick: () => { ton('klick'); schliessen(); }, 'aria-label': 'Schließen' }, '×'));
+  if (!ohneZu) kopf.append(el('button', { class: 'zu', onclick: () => { ton('klick'); schliessen(); }, 'aria-label': 'Schließen', html: SYM.kreuz }));
   const koerper = el('div', { class: 'koerper' });
   if (inhalt) koerper.append(inhalt);
   d.append(kopf, koerper);
