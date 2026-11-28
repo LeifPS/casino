@@ -93,13 +93,8 @@ export class Tisch {
       const frei = this.plaetze.map((s, i) => (s ? -1 : i)).filter((i) => i >= 0);
       if (frei.length) p = frei.includes(Math.floor(this.plaetze.length / 2)) ? Math.floor(this.plaetze.length / 2) : frei[zufallInt(frei.length)];
     }
-    if (p < 0) {
-      // Tisch voll: ein Mitspieler (Bot) geht, der gerade nicht in einer Runde steckt
-      const bi = this.plaetze.findIndex((s, i) => s && s.typ === 'bot' && this.st.darfGehen(i));
-      if (bi < 0) return this.einzeln(ws, { t: 'hinweis', text: 'Der Tisch ist gerade voll.' });
-      this.botGeht(bi, true);
-      p = bi;
-    }
+    // Tisch voll: zuschauen, bis ein Platz frei wird (niemand wird vom Platz verdrängt)
+    if (p < 0) return this.einzeln(ws, { t: 'hinweis', text: 'Der Tisch ist voll – du schaust zu, bis ein Platz frei wird.' });
     const sitz = { typ: 'mensch', id: v.sid, name: v.profil.name, av: v.profil.av, level: v.profil.level, chips: v.profil.chips, land: v.land, ws, weg: false };
     if (this.st.vorHinsetzen) { const ok = await this.st.vorHinsetzen(sitz, v); if (!ok) return; }
     this.plaetze[p] = sitz;
