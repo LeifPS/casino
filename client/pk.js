@@ -2,7 +2,8 @@
 import { SYM } from './zeichen.js';
 import { THREE, modell, fliegen, tween, ease } from './szene.js';
 import { pokerFilz } from './texturen.js';
-import { karte3d, qKarte, umdrehen, ChipStapel, dealerButton, KARTEN_SKALA } from './objekte.js';
+import { karte3d, qKarte, umdrehen, ChipStapel, dealerButton, KARTEN_SKALA, karteLeuchten } from './objekte.js';
+import { handAnalyse } from './handhilfe.js';
 import { bewerte, handName } from '../src/spiele/poker.js';
 import { el, fmt, kurz, chips } from './ui.js';
 import { sessel } from './tischansicht.js';
@@ -253,9 +254,13 @@ export class PokerSpiel {
     this.topfLabel.classList.toggle('versteckt', !z.topf);
     this.topfLabel.innerHTML = 'Pot: ' + chips(z.topf, true);
     // eigene Hand
-    if (s && s.karten && s.karten[0] >= 0 && z.board.length >= 3 && !s.gefoldet) {
-      this.handLabel.classList.remove('versteckt'); this.handLabel.textContent = handName(bewerte([...s.karten, ...z.board]));
-    } else if (s && s.karten && s.karten[0] >= 0 && !s.gefoldet && s.karten[0] % 13 === s.karten[1] % 13) { this.handLabel.classList.remove('versteckt'); this.handLabel.textContent = 'Paar'; }
+    // eigene Hand: Name immer sichtbar, beitragende Karten gelb umrandet
+    const meine = this.karten[z.ich] || [];
+    const alle = [...meine, ...this.board];
+    let a = null;
+    if (s && s.karten && s.karten[0] >= 0 && !s.gefoldet && meine.length === 2) a = handAnalyse([...s.karten, ...z.board.slice(0, this.board.length)]);
+    if (a) { this.handLabel.classList.remove('versteckt'); this.handLabel.textContent = a.name; }
     else this.handLabel.classList.add('versteckt');
+    alle.forEach((c, i) => c && karteLeuchten(c, !!a && a.idx.includes(i) && c.userData.k >= 0));
   }
 }

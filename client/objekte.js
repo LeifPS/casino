@@ -51,6 +51,23 @@ export function karteSetzen(g, k) {
   g.userData.k = k;
   if (g.userData.vorne) { const m = g.userData.vorne; m.map = m.emissiveMap = kartenTextur(k); m.needsUpdate = true; }
 }
+// Gelber Rand um eine Karte (z. B. Karten, die zur eigenen Hand gehören): weiche Fläche knapp unter der Karte
+let leuchtGeo = null, leuchtMat = null;
+export function karteLeuchten(g, an) {
+  if (!!g.userData.leuchten === an) return;
+  if (!leuchtGeo) {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 180; const x = c.getContext('2d');
+    x.shadowColor = '#ffcc33'; x.shadowBlur = 9; x.fillStyle = '#ffd84d';
+    const r = 14; x.beginPath(); x.moveTo(12 + r, 12); x.arcTo(116, 12, 116, 168, r); x.arcTo(116, 168, 12, 168, r); x.arcTo(12, 168, 12, 12, r); x.arcTo(12, 12, 116, 12, r); x.fill();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    leuchtMat = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false });
+    kartenTeile(); const bb = kartenGeo[0].geo.boundingBox;
+    const b = (bb.max.x - bb.min.x) * (128 / 104) * 1.05, l = (bb.max.z - bb.min.z) * (180 / 156) * 1.03;
+    leuchtGeo = new THREE.PlaneGeometry(b, l); leuchtGeo.rotateX(-Math.PI / 2);
+  }
+  if (an) { const m = new THREE.Mesh(leuchtGeo, leuchtMat); m.position.y = -0.0006; m.renderOrder = -1; m.name = 'leuchten'; g.add(m); g.userData.leuchten = m; }
+  else { g.remove(g.userData.leuchten); g.userData.leuchten = null; }
+}
 export const Q_OFFEN = new THREE.Quaternion();
 export const Q_VERDECKT = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI);
 export function qKarte(offen, drehY = 0) {
