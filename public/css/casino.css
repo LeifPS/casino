@@ -63,6 +63,7 @@ input { font: inherit; }
 }
 
 /* ---------- Ladebildschirm ---------- */
+#laden.weg { pointer-events: none; }
 #laden { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; z-index: 50; transition: opacity .5s; }
 #laden .logo { font-size: clamp(54px, 12vw, 110px); line-height: .9; text-align: center; }
 #laden .logo span { display: block; font-size: .32em; color: var(--gold); letter-spacing: .3em; }
@@ -242,12 +243,13 @@ input { font: inherit; }
 .aktion.rot { background: linear-gradient(#ff6a5c, #b9211b); border-color: #ff9d94; }
 .aktion.gold { background: linear-gradient(#ffe27a, #d3920f); color: #3b2300; text-shadow: none; border-color: #fff0b3; }
 .aktion small { display: block; font: 700 14px 'BC'; font-style: normal; opacity: .9; }
-.chipleiste { display: flex; gap: 8px; justify-content: center; align-items: center; }
+.chipleiste { display: flex; gap: 8px; justify-content: flex-end; align-items: center; padding-right: 6px; }
 .wahl-chip { width: 58px; height: 58px; border-radius: 50%; position: relative; transition: transform .12s; filter: drop-shadow(0 3px 4px rgba(0,0,0,.5)); }
 .wahl-chip canvas, .wahl-chip img { width: 100%; height: 100%; display: block; }
 .wahl-chip.an { transform: translateY(-8px) scale(1.12); filter: drop-shadow(0 0 10px rgba(120, 255, 120, .9)) drop-shadow(0 3px 4px rgba(0,0,0,.5)); }
 .wahl-chip:disabled { opacity: .35; }
-.countdown-ring { position: absolute; left: 50%; top: calc(var(--sicher-oben) + 74px); transform: translateX(-50%); z-index: 5; text-align: center; pointer-events: none; }
+.countdown-ring { position: absolute; right: 10px; top: calc(var(--sicher-oben) + 104px); z-index: 5; text-align: right; pointer-events: none; }
+.countdown-ring .bar { margin: 4px 0 0 auto !important; }
 .countdown-ring .txt { font: 800 italic 20px 'BC'; text-transform: uppercase; text-shadow: 0 2px 4px rgba(0,0,0,.6); }
 .countdown-ring .bar { width: 220px; height: 6px; border-radius: 3px; background: rgba(0,0,0,.45); margin: 4px auto 0; overflow: hidden; }
 .countdown-ring .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--gold2), var(--gold)); }
@@ -257,7 +259,7 @@ input { font: inherit; }
 .mitteilung.gold .m1 { color: var(--gold); }
 
 /* Roulette */
-.rl-verlauf { position: absolute; right: 8px; top: calc(var(--sicher-oben) + 100px); display: flex; flex-direction: column; gap: 3px; z-index: 5; background: rgba(0,0,0,.35); border-radius: 8px; padding: 6px; }
+.rl-verlauf { position: absolute; right: 8px; top: calc(var(--sicher-oben) + 160px); display: flex; flex-direction: column; gap: 3px; z-index: 5; background: rgba(0,0,0,.35); border-radius: 8px; padding: 6px; }
 .rl-verlauf .z { width: 34px; height: 26px; border-radius: 4px; font: 700 16px/26px 'BC'; text-align: center; }
 .rl-verlauf .z.rot { background: #c8261f; } .rl-verlauf .z.schwarz { background: #1a1a1a; } .rl-verlauf .z.gruen { background: #1d8a2e; }
 .rl-verlauf .z:first-child { outline: 2px solid var(--gold); }

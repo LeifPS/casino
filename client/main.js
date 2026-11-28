@@ -20,7 +20,7 @@ async function anmelden() {
   if (hatSitzung()) {
     try { await laden(); return; } catch (e) { if (e.status === 401) sitzungSetzen(null); else throw e; }
   }
-  $('#laden').style.opacity = '0';
+  $('#laden').style.opacity = '0'; $('#laden').classList.add('weg');
   await B.willkommenDialog();
 }
 
