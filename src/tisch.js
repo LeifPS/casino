@@ -199,6 +199,7 @@ export class Tisch {
     this.botTimer.push(t);
   }
   neuerBot(p) {
+    if (this.info.privat) return null;
     const belegt = new Set(this.plaetze.filter(Boolean).map((s) => s.id));
     const b = freierBot(belegt, this.st.mindestChips ? this.st.mindestChips() : 0);
     if (!b) return;
@@ -207,6 +208,7 @@ export class Tisch {
     return this.plaetze[p];
   }
   botsAuffuellen(still = false) {
+    if (this.info.privat) return;
     const ziel = this.st.botZiel ? this.st.botZiel() : [2, 4];
     const belegt = this.plaetze.filter(Boolean).length;
     const soll = ziel[0] + zufallInt(ziel[1] - ziel[0] + 1);
@@ -228,6 +230,7 @@ export class Tisch {
   }
   // zwischen Runden: Bots kommen und gehen wie echte Spieler
   botsWechsel() {
+    if (this.info.privat) return;
     for (let i = 0; i < this.plaetze.length; i++) {
       const s = this.plaetze[i];
       if (s && s.typ === 'bot' && this.st.darfGehen(i) && zufall() < 0.06) this.botGeht(i);
@@ -243,7 +246,7 @@ export class Tisch {
   snapshot(sid) {
     const ichPlatz = this.platzVon(sid);
     return {
-      tisch: { id: this.info.id, spiel: this.info.spiel, stufe: this.info.stufe, nr: this.info.nr },
+      tisch: { id: this.info.id, spiel: this.info.spiel, stufe: this.info.stufe, nr: this.info.nr, privat: !!this.info.privat, code: this.info.code || null },
       plaetze: this.plaetze.map((s, i) => { const o = this.sitzOeffentlich(s, i); if (o && i === ichPlatz) o.ich = true; delete o?.mensch; return o; }),
       ich: ichPlatz, jetzt: Date.now(),
       ...this.st.snapshot(sid, ichPlatz)

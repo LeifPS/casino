@@ -30,5 +30,8 @@ Im Hub meldet sich das Casino automatisch über das Hub-Konto an: Das Spiel frag
 ## Freunde
 Hub-Freunde kommen automatisch dazu (das Casino fragt den Hub per `{lgh:'freunde'}`), eigene Freunde fügt man per Name oder am Tisch über das Spielerprofil hinzu. Chips senden: ab Level 3, höchstens 10.000 pro Tag (Berliner Tag). Sitzt ein Freund an einem Tisch, kann man über „Beitreten“ direkt dazukommen.
 
+## Freundestische
+In der Lobby über „Freundestisch“: privaten Tisch für Poker, Blackjack oder Roulette erstellen oder mit 5-stelligem Code beitreten. Tisch-ID `<spiel>-<stufe>-p<CODE>`, Codes in der D1-Tabelle `privat`. An privaten Tischen sitzen keine Mitspieler vom Casino; der Code wird im Hub als Raumcode gemeldet (`{lgh:'status', raum}`).
+
 ## Fremde Inhalte
 - Spielkarten: selbst gezeichnet (schlicht wie bei Pokerist), Rückseite im LGH-Look (`public/karten/rueckseite.webp`)

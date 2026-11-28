@@ -1,6 +1,6 @@
 // Casino-Worker: statische Dateien, Konto-API und WebSocket-Weiterleitung an die Tische
 import * as K from './konto.js';
-import { STUFEN, TISCHE_JE_STUFE, tischInfo } from './tische.js';
+import { STUFEN, TISCHE_JE_STUFE, tischInfo, CODE_ZEICHEN } from './tische.js';
 export { Tisch } from './tisch.js';
 
 const antwort = (d, status = 200) => new Response(JSON.stringify(d), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
@@ -52,6 +52,30 @@ export default {
       if (pfad === '/api/freunde/weg' && m === 'POST') { const b = await body(request); return antwort(await K.freundWeg(db, id, +b.id | 0)); }
       if (pfad === '/api/senden' && m === 'POST') { const b = await body(request); return antwort(await K.chipsSenden(db, id, +b.an | 0, b.betrag)); }
       if (pfad === '/api/geschenke' && m === 'POST') return antwort(await K.geschenkeAbholen(db, id));
+      if (pfad === '/api/privat' && m === 'POST') {
+        // privaten Freundestisch anlegen: Code merken, damit Freunde nur den Code brauchen
+        const b = await body(request);
+        if (!STUFEN[b.spiel] || !STUFEN[b.spiel].some((s) => s.id === b.stufe)) return fehler(400, 'stufe');
+        const p = await K.kurzprofil(db, id);
+        if (p.level < STUFEN[b.spiel].find((s) => s.id === b.stufe).level) return antwort({ fehler: 'level' });
+        let code = '';
+        for (let v = 0; v < 6; v++) {
+          const z = new Uint8Array(5); crypto.getRandomValues(z);
+          code = [...z].map((x) => CODE_ZEICHEN[x % CODE_ZEICHEN.length]).join('');
+          const r = await db.prepare('INSERT OR IGNORE INTO privat (code, spiel, stufe, von, erstellt) VALUES (?, ?, ?, ?, ?)').bind(code, b.spiel, b.stufe, id, K.jetzt()).run();
+          if (r.meta.changes) break;
+        }
+        return antwort({ id: `${b.spiel}-${b.stufe}-p${code}`, code });
+      }
+      if (pfad === '/api/privat/beitreten' && m === 'POST') {
+        const b = await body(request);
+        const code = String(b.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const r = await db.prepare('SELECT spiel, stufe FROM privat WHERE code = ?').bind(code).first();
+        if (!r) return antwort({ fehler: 'code' });
+        const p = await K.kurzprofil(db, id);
+        if (p.level < STUFEN[r.spiel].find((s) => s.id === r.stufe).level) return antwort({ fehler: 'level', level: STUFEN[r.spiel].find((s) => s.id === r.stufe).level });
+        return antwort({ id: `${r.spiel}-${r.stufe}-p${code}` });
+      }
       if (pfad === '/api/tisch' && m === 'GET') {
         // Schnellstart: Tisch dieser Stufe wählen, bevorzugt einen, an dem schon echte Spieler sitzen
         const spiel = url.searchParams.get('spiel'), stufe = url.searchParams.get('stufe');

@@ -25,6 +25,7 @@ export async function schema(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS geschenke (id INTEGER PRIMARY KEY AUTOINCREMENT, von INTEGER NOT NULL, an INTEGER NOT NULL, betrag INTEGER NOT NULL, zeit INTEGER NOT NULL, gelesen INTEGER NOT NULL DEFAULT 0)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS geschenke_von ON geschenke (von, zeit)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS geschenke_an ON geschenke (an, gelesen)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS privat (code TEXT PRIMARY KEY, spiel TEXT NOT NULL, stufe TEXT NOT NULL, von INTEGER, erstellt INTEGER)`),
   ]);
   // neue Spalten (Hub-Name für die Hub-Freunde, aktueller Tisch für "Beitreten")
   for (const sp of ['hub_name TEXT', 'tisch TEXT', 'tisch_zeit INTEGER']) { try { await db.prepare('ALTER TABLE spieler ADD COLUMN ' + sp).run(); } catch (e) { } }

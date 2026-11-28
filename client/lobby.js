@@ -92,7 +92,9 @@ export function lobbyZeigen(wurzel) {
     el('div', { class: 'b-ikon', html: SYM.pokal }), el('div', {}, el('div', { class: 'b-titel' }, 'Wochenturnier'), el('div', { class: 'b-text' }, 'Jeder Gewinn zählt – 1 Million für Platz 1!')), el('div', { class: 'countdown' }));
   const missB = el('button', { class: 'banner missionen', onclick: () => { ton('klick'); B.missionenDialog(); } },
     el('div', { class: 'b-ikon', html: SYM.liste }), el('div', {}, el('div', { class: 'b-titel' }, 'Tagesmissionen'), el('div', { class: 'b-text' })), el('div', { class: 'countdown' }));
-  inhalt.append(el('div', { class: 'lobby-banner' }, turnierB, missB));
+  const privatB = el('button', { class: 'banner privat', onclick: () => { ton('klick'); privatDialog(); } },
+    el('div', { class: 'b-ikon', html: SYM.freunde }), el('div', {}, el('div', { class: 'b-titel' }, 'Freundestisch'), el('div', { class: 'b-text' }, 'Privat spielen – Tisch erstellen oder Code eingeben')));
+  inhalt.append(el('div', { class: 'lobby-banner' }, turnierB, missB, privatB));
   const gross = el('div', { class: 'spiele-gross' });
   for (const s of SPIELE) {
     const on = el('div', { class: 'online' });
@@ -120,7 +122,7 @@ export function lobbyZeigen(wurzel) {
   return () => { clearInterval(iv); weg(); leiste.aufraeumen(); };
 }
 
-export function stufenWahl(spiel) {
+export function stufenWahl(spiel, privat = false) {
   const ich = konto.ich;
   const stufen = window.STUFEN[spiel];
   const NAME = { bj: 'Blackjack', rl: 'Roulette', pk: 'Texas Hold\'em' }[spiel];
@@ -138,19 +140,43 @@ export function stufenWahl(spiel) {
     const k = el('button', { class: 'stufe' + (gesperrt ? ' gesperrt' : '') + (s === empf ? ' empfohlen' : ''), onclick: () => {
       ton('klick');
       if (gesperrt) return toast('Ab Level ' + s.level + ' freigeschaltet');
-      d.schliessen(); los(spiel, s.id);
+      d.schliessen(); los(spiel, s.id, privat);
     } }, el('div', { class: 's1' }, s.name), el('div', { class: 's2', html: text }), el('div', { class: 's3' }, sub), gesperrt ? el('div', { class: 'schloss', html: SYM.schloss + 'Level ' + s.level }) : null);
     box.append(k);
   }
-  const jetzt = el('button', { class: 'knopf gruen gross glanz', onclick: () => { ton('klick'); d.schliessen(); los(spiel, empf.id); } }, 'Jetzt spielen');
-  const d = dialog({ titel: NAME, inhalt: box, fuss: [jetzt], breite: 620 });
+  const jetzt = el('button', { class: 'knopf gruen gross glanz', onclick: () => { ton('klick'); d.schliessen(); los(spiel, empf.id, privat); } }, privat ? 'Privaten Tisch erstellen' : 'Jetzt spielen');
+  const d = dialog({ titel: privat ? 'Freundestisch · ' + NAME : NAME, inhalt: box, fuss: [jetzt], breite: 620 });
 }
 
-async function los(spiel, stufe) {
+async function los(spiel, stufe, privat = false) {
   try {
-    const r = await api('GET', '/api/tisch?spiel=' + spiel + '&stufe=' + stufe);
+    const r = privat ? await api('POST', '/api/privat', { spiel, stufe }) : await api('GET', '/api/tisch?spiel=' + spiel + '&stufe=' + stufe);
+    if (r.fehler) throw new Error(r.fehler);
     starteTisch(r.id);
   } catch (e) {
     toast(e.message === 'level' ? 'Dein Level reicht noch nicht' : 'Tisch konnte nicht geöffnet werden');
   }
+}
+
+// Privater Freundestisch: neuen Tisch für ein Spiel erstellen oder per Code beitreten
+export function privatDialog() {
+  const feld = el('input', { class: 'feld code-feld', placeholder: 'CODE', maxlength: 5, autocapitalize: 'characters', autocomplete: 'off' });
+  feld.oninput = () => { feld.value = feld.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); };
+  const beitreten = async (e) => {
+    e && e.preventDefault();
+    const code = feld.value.trim(); if (code.length !== 5) return toast('Der Code hat 5 Zeichen.');
+    const r = await api('POST', '/api/privat/beitreten', { code });
+    if (r.fehler) return toast(r.fehler === 'level' ? 'Dafür brauchst du Level ' + r.level : 'Diesen Tisch gibt es nicht.');
+    d.schliessen(); starteTisch(r.id);
+  };
+  const spielK = (sp, name, bild) => el('button', { class: 'privat-spiel', onclick: () => { ton('klick'); d.schliessen(); stufenWahl(sp, true); } },
+    el('img', { src: bild, alt: '' }), el('span', { class: 'titel' }, name));
+  const inhalt = el('div', { class: 'privat-dialog' },
+    el('div', { class: 'privat-ueber' }, 'Mit Code beitreten'),
+    el('form', { class: 'privat-code', onsubmit: beitreten }, feld, el('button', { class: 'knopf gruen', type: 'submit' }, 'Beitreten')),
+    el('div', { class: 'privat-ueber' }, 'Neuen Tisch erstellen'),
+    el('div', { class: 'privat-spiele' }, spielK('pk', 'Poker', '/bilder/poker.webp'), spielK('bj', 'Blackjack', '/bilder/blackjack.webp'), spielK('rl', 'Roulette', '/bilder/roulette.webp')),
+    el('div', { class: 'klein-info' }, 'Am privaten Tisch sitzen nur du und deine Freunde. Teile den Code oder lass Freunde über die Freundesliste beitreten.'));
+  const d = dialog({ titel: 'Freundestisch', inhalt, breite: 520 });
+  setTimeout(() => feld.focus(), 50);
 }

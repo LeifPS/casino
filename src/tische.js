@@ -23,7 +23,14 @@ export const TISCHE_JE_STUFE = 4;
 export const PLAETZE = { bj: 5, rl: 6, pk: 6 };
 export const NAMEN = { bj: 'Blackjack', rl: 'Roulette', pk: 'Texas Hold\'em' };
 
+// Private Freundestische: "<spiel>-<stufe>-p<CODE>", ohne Mitspieler vom Casino
+export const CODE_ZEICHEN = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export function tischInfo(id) {
+  const p = /^(bj|rl|pk)-([a-d])-p([A-HJ-NP-Z2-9]{5})$/.exec(id || '');
+  if (p) {
+    const stufe = STUFEN[p[1]].find((s) => s.id === p[2]);
+    return stufe ? { id, spiel: p[1], stufe, nr: 'Privat', code: p[3], privat: true, plaetze: PLAETZE[p[1]] } : null;
+  }
   const m = /^(bj|rl|pk)-([a-d])-([1-9])$/.exec(id || '');
   if (!m) return null;
   const stufe = STUFEN[m[1]].find((s) => s.id === m[2]);

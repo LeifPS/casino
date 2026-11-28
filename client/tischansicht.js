@@ -57,7 +57,7 @@ export class TischAnsicht {
     this.unten = el('div', { class: 'tisch-unten' }, this.chat, this.aktionen);
     this.ebene.append(this.unten);
     this.countdown = el('div', { class: 'countdown-ring versteckt' }, el('div', { class: 'txt titel' }), el('div', { class: 'bar' }, el('i')));
-    this.ebene.append(this.countdown);
+    this.oben.append(this.countdown);
     // Spiel
     const S = this.spielArt === 'bj' ? BlackjackSpiel : this.spielArt === 'rl' ? RouletteSpiel : PokerSpiel;
     this.spiel = new S(this);
@@ -85,7 +85,19 @@ export class TischAnsicht {
       if (erst) {
         const NAME = { bj: 'Blackjack', rl: 'Roulette', pk: 'Texas Hold\'em' }[this.spielArt];
         this.titel.firstChild.textContent = NAME;
-        this.titel.lastChild.textContent = m.z.tisch.stufe.name + ' · Tisch ' + m.z.tisch.nr;
+        this.titel.lastChild.textContent = m.z.tisch.privat ? 'Freundestisch · ' + m.z.tisch.stufe.name + ' · Code ' + m.z.tisch.code : m.z.tisch.stufe.name + ' · Tisch ' + m.z.tisch.nr;
+        if (m.z.tisch.privat && !this.codeK) {
+          const code = m.z.tisch.code;
+          this.codeK = el('button', { class: 'knopf gold code-knopf', onclick: async () => {
+            ton('klick');
+            const text = 'Komm an meinen Casino-Tisch! Code: ' + code;
+            try { await navigator.clipboard.writeText(text); toast('Code ' + code + ' kopiert – schick ihn deinen Freunden', 'gruen'); }
+            catch (e) { toast('Code: ' + code); }
+          } }, 'Code ' + code);
+          this.oben.append(this.codeK);
+          // im Hub erscheint der Code bei den Freunden neben "Spielt Casino"
+          try { if (window.parent !== window) window.parent.postMessage({ lgh: 'status', spiel: 'casino', raum: code }, '*'); } catch (e) { }
+        }
         this.spiel.aufbauen(m.z);
       }
       this.sitzeZeichnen();
@@ -212,6 +224,7 @@ export class TischAnsicht {
   verlassen(sofort = false) {
     ton('klick');
     this.senden({ t: 'aufstehen' });
+    if (this.codeK) { try { window.parent !== window && window.parent.postMessage({ lgh: 'status', spiel: 'casino', raum: null }, '*'); } catch (e) { } }
     // auf die Auszahlung warten, damit der Kontostand in der Lobby gleich stimmt
     let fertig = false;
     const weiter = () => { if (fertig) return; fertig = true; this.aufraeumen(); this.zurLobby(); };
