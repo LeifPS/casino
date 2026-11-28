@@ -32,54 +32,86 @@ export function avatarSvg(av, opt = {}) {
   av = av || {};
   const id = 'av' + (++uid);
   const [haut, hautD] = HAUT[av.h % HAUT.length || 0];
+  const hautH = shade(haut, 0.18), hautS = shade(hautD, -0.18);
   const haar = HAAR[av.hf % HAAR.length || 0];
   const haarD = shade(haar, 0.25);
   const kleid = KLEID[av.kf % KLEID.length || 0], kleidD = shade(kleid, -0.25);
   const [hg1, hg2] = HG[av.hg % HG.length || 0];
   const w = av.g === 'w';
   const fr = w ? haarFrau(av.f | 0, haar, haarD) : { hinten: '', vorne: haarMann(av.f | 0, haar, haarD) };
-  // Kleidung
+  // Haar mit Volumen: dieselben Formen noch einmal mit Licht-Verlauf darüber
+  const licht = (x) => x.replace(/fill="[^"]+"/g, `fill="url(#${id}hl)"`).replace(/stroke="[^"]+"/g, 'stroke="none"');
+  // Kleidung (mit Schattierung und Falten)
+  const schultern = `<path d="M12 100c2-19 15-28 38-28s36 9 38 28z" fill="${kleid}"/>`;
   let kleidung;
   switch (av.k | 0) {
-    case 1: kleidung = `<path d="M14 100c2-18 14-27 36-27s34 9 36 27z" fill="${kleid}"/><path d="M38 74c4 7 20 7 24 0l-4 26H42z" fill="${kleidD}"/><path d="M43 74h14l-7 9z" fill="${haut}"/>`; break; // Hoodie
-    case 2: kleidung = `<path d="M14 100c2-18 14-27 36-27s34 9 36 27z" fill="${kleid}"/><path d="M42 73l8 27 8-27-8 4z" fill="#f2f2f2"/><path d="M48 77h4l1 4-3 16-3-16z" fill="#a01c22"/><path d="M42 73l8 10-6 4zm16 0-8 10 6 4z" fill="${kleidD}"/>`; break; // Anzug
-    case 3: kleidung = `<path d="M14 100c2-18 14-27 36-27s34 9 36 27z" fill="${kleid}"/><path d="M40 73c2 6 18 6 20 0l3 1c-2 9-24 9-26 0z" fill="${kleidD}"/><path d="M36 76l6 24m22-24-6 24" stroke="${kleidD}" stroke-width="2"/>`; break; // Jacke
-    default: kleidung = `<path d="M14 100c2-18 14-27 36-27s34 9 36 27z" fill="${kleid}"/><path d="M40 73c3 7 17 7 20 0" stroke="${kleidD}" stroke-width="3" fill="none"/>`; // T-Shirt
+    case 1: kleidung = schultern + `<path d="M36 73c3 9 25 9 28 0l-3 27H39z" fill="${kleidD}"/><path d="M43 73h14l-7 10z" fill="${hautD}"/><path d="M41 84c-1 5-1 10 0 16M59 84c1 5 1 10 0 16" stroke="${shade(kleid, 0.35)}" stroke-width="1.2" fill="none"/>`; break; // Hoodie mit Bändern
+    case 2: kleidung = schultern + `<path d="M41 72l9 28 9-28-9 5z" fill="#f4f4f2"/><path d="M47.5 77.5h5l1 4-3.5 17-3.5-17z" fill="#a01c22"/><path d="M47.5 77.5h5l-1 2.5h-3z" fill="#7a1218"/><path d="M41 72l9 12-7 5-6-15zm18 0-9 12 7 5 6-15z" fill="${kleidD}"/><circle cx="50" cy="96" r="1" fill="${kleidD}"/>`; break; // Anzug mit Krawatte
+    case 3: kleidung = schultern + `<path d="M40 72c2 7 18 7 20 0l3 1c-2 10-24 10-26 0z" fill="${kleidD}"/><path d="M35 76l7 24m23-24-7 24" stroke="${kleidD}" stroke-width="2"/><path d="M48 80v20" stroke="${shade(kleid, 0.3)}" stroke-width="1" stroke-dasharray="1.5 2"/>`; break; // Jacke mit Reißverschluss
+    default: kleidung = schultern + `<path d="M39 72c3 8 19 8 22 0" stroke="${kleidD}" stroke-width="3.2" fill="none"/>`; // T-Shirt
   }
-  const augen = [
-    `<ellipse cx="42" cy="51" rx="2.6" ry="3" fill="#1c1c1c"/><ellipse cx="58" cy="51" rx="2.6" ry="3" fill="#1c1c1c"/><circle cx="43" cy="50" r=".9" fill="#fff"/><circle cx="59" cy="50" r=".9" fill="#fff"/>`,
-    `<path d="M38.5 51.5q3.5-3 7 0M54.5 51.5q3.5-3 7 0" stroke="#1c1c1c" stroke-width="2" fill="none" stroke-linecap="round"/>`,
-    `<ellipse cx="42" cy="51" rx="3.4" ry="2.6" fill="#fff"/><ellipse cx="58" cy="51" rx="3.4" ry="2.6" fill="#fff"/><circle cx="42.4" cy="51.2" r="1.9" fill="#3a2a1a"/><circle cx="58.4" cy="51.2" r="1.9" fill="#3a2a1a"/>`,
-    `<ellipse cx="42" cy="51" rx="3.4" ry="2.6" fill="#fff"/><ellipse cx="58" cy="51" rx="3.4" ry="2.6" fill="#fff"/><circle cx="42" cy="51.3" r="1.9" fill="#2d6b9a"/><circle cx="58" cy="51.3" r="1.9" fill="#2d6b9a"/>${w ? '<path d="M38 49l-2-1.5M62 49l2-1.5" stroke="#1c1c1c" stroke-width="1"/>' : ''}`
-  ][av.a | 0] || '';
-  const brauen = `<path d="M37.5 45.5q4.5-2.5 9 0M53.5 45.5q4.5-2.5 9 0" stroke="${shade(haar, -0.1)}" stroke-width="${w ? 1.3 : 2}" fill="none" stroke-linecap="round"/>`;
+  const kleidLicht = `<path d="M12 100c2-19 15-28 38-28s36 9 38 28z" fill="url(#${id}kl)"/>`;
+  // Augen: Mandelform mit Lid, Iris mit Verlauf, Glanzpunkt
+  const IRIS = ['#3a2516', null, '#6b4423', '#3b7bb0'];
+  const auge = (cx, links) => {
+    const iris = IRIS[av.a | 0];
+    if (!iris) return `<path d="M${cx - 4.5} 51.5q4.5-3.5 9 0" stroke="#2a1a14" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
+    return `<path d="M${cx - 5} 51.2q5-4.2 10 0q-5 3.2-10 0z" fill="#fbf8f4"/>
+<circle cx="${cx + 0.3}" cy="51.1" r="2.35" fill="url(#${id}ir${links ? 'l' : 'r'})"/><circle cx="${cx + 0.3}" cy="51.1" r="1.05" fill="#0e0a08"/>
+<circle cx="${cx + 1.1}" cy="50.2" r=".75" fill="#fff"/>
+<path d="M${cx - 5.2} 51.3q5.2-4.6 10.4 0" stroke="#2a1a14" stroke-width="${w ? 1.5 : 1.1}" fill="none" stroke-linecap="round"/>
+${w ? `<path d="M${cx + (links ? -5.2 : 5.2)} 51.1l${links ? -1.6 : 1.6} -1.4M${cx + (links ? -3.6 : 3.6)} 48.9l${links ? -1 : 1} -1.4" stroke="#2a1a14" stroke-width=".8" stroke-linecap="round"/>` : ''}
+<path d="M${cx - 4} 53.6q4 1.6 8 0" stroke="${hautD}" stroke-width=".7" fill="none" opacity=".7"/>`;
+  };
+  const augen = auge(42, true) + auge(58, false);
+  const brauenF = shade(haar, -0.05);
+  const brauen = w
+    ? `<path d="M36.6 46.2q5-3.2 10.2-.6" stroke="${brauenF}" stroke-width="1.4" fill="none" stroke-linecap="round"/><path d="M53.2 45.6q5.2-2.6 10.2.6" stroke="${brauenF}" stroke-width="1.4" fill="none" stroke-linecap="round"/>`
+    : `<path d="M36.4 46.6q5-3.4 10.4-1.2l-.2 1.6q-5-1.2-10 .9z" fill="${brauenF}"/><path d="M63.6 46.6q-5-3.4-10.4-1.2l.2 1.6q5-1.2 10 .9z" fill="${brauenF}"/>`;
   const bart = [
     '',
-    `<path d="M36 58c2 12 8 16 14 16s12-4 14-16c-3 5-8 6-14 6s-11-1-14-6z" fill="${haar}" opacity=".9"/>`,
-    `<path d="M43 62c3-2 11-2 14 0-2 1-12 1-14 0zM46 66c1 4 7 4 8 0z" fill="${haar}"/>`,
-    `<path d="M36 56c1 10 7 18 14 18s13-8 14-18c-1 4-3 7-5 8-3-3-15-3-18 0-2-1-4-4-5-8z" fill="${haar}" opacity=".55"/>`
+    `<path d="M35 57c2 13 8 17 15 17s13-4 15-17c-3 5-7 7-9 7l-1-2c-3-1-7-1-10 0l-1 2c-2 0-6-2-9-7z" fill="${haar}" opacity=".92"/><path d="M45 63.5q5-1.6 10 0" stroke="${shade(haar, 0.25)}" stroke-width=".6" fill="none"/>`,
+    `<path d="M43.5 61.5c3-1.8 10-1.8 13 0-1.5.8-11.5.8-13 0zM46.5 67c1 4 6 4 7 0z" fill="${haar}"/>`,
+    `<path d="M35 55c1 11 7 19 15 19s14-8 15-19c-1 4-3 7-5 8-3-3-17-3-20 0-2-1-4-4-5-8z" fill="${haar}" opacity=".45"/>`
   ][av.b | 0] || '';
   const brille = [
     '',
-    `<g stroke="#161616" stroke-width="1.6" fill="rgba(255,255,255,.12)"><rect x="35.5" y="46.5" width="13" height="10" rx="3"/><rect x="51.5" y="46.5" width="13" height="10" rx="3"/><path d="M48.5 50.5h3" fill="none"/></g>`,
-    `<g stroke="#8a6a2a" stroke-width="1.1" fill="rgba(255,255,255,.1)"><circle cx="42" cy="51.5" r="5.5"/><circle cx="58" cy="51.5" r="5.5"/><path d="M47.5 51h5" fill="none"/></g>`
+    `<g stroke="#161616" stroke-width="1.6" fill="rgba(255,255,255,.14)"><rect x="35.5" y="46.5" width="13" height="10" rx="3"/><rect x="51.5" y="46.5" width="13" height="10" rx="3"/><path d="M48.5 50.5h3M35.5 49l-3.5-1M64.5 49l3.5-1" fill="none"/></g><path d="M37 48l3 6M53 48l3 6" stroke="#fff" stroke-width=".8" opacity=".35"/>`,
+    `<g stroke="#9a7a32" stroke-width="1.1" fill="rgba(255,255,255,.12)"><circle cx="42" cy="51.5" r="5.5"/><circle cx="58" cy="51.5" r="5.5"/><path d="M47.5 51h5M36.5 50l-4-1M63.5 50l4-1" fill="none"/></g>`
   ][av.br | 0] || '';
-  const mund = w ? `<path d="M45 64q5 3.5 10 0q-5 1.2-10 0z" fill="#c4545a"/>` : `<path d="M45 64q5 3 10 0" stroke="#7a3a2a" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+  const mund = w
+    ? `<path d="M44.5 63.6q2.8-1.6 5.5-.4q2.7-1.2 5.5.4q-2.7 1.2-11 0z" fill="#b8434d"/><path d="M44.5 63.6q5.5 4.4 11 0q-5.5 1.4-11 0z" fill="#cf5a62"/><path d="M48 65.6q2 .6 4 0" stroke="#fff" stroke-width=".7" opacity=".5" stroke-linecap="round"/>`
+    : `<path d="M44.5 63.8q5.5 1.6 11 0" stroke="#6e3428" stroke-width="1.3" fill="none" stroke-linecap="round"/><path d="M46.5 65.3q3.5 2.2 7 0q-3.5.8-7 0z" fill="${shade(hautD, -0.1)}" opacity=".8"/>`;
   const svg = `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" class="avatar-svg">
-<defs><radialGradient id="${id}h" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="${hg1}"/><stop offset="1" stop-color="${hg2}"/></radialGradient>
-<radialGradient id="${id}k" cx="45%" cy="40%" r="60%"><stop offset="0" stop-color="${haut}"/><stop offset="1" stop-color="${hautD}"/></radialGradient>
-<clipPath id="${id}c"><circle cx="50" cy="50" r="50"/></clipPath></defs>
-<g clip-path="url(#${id}c)"><rect width="100" height="100" fill="url(#${id}h)"/><circle cx="50" cy="30" r="40" fill="#fff" opacity=".07"/>
+<defs><radialGradient id="${id}h" cx="50%" cy="38%" r="72%"><stop offset="0" stop-color="${shade(hg1, 0.12)}"/><stop offset=".55" stop-color="${hg1}"/><stop offset="1" stop-color="${hg2}"/></radialGradient>
+<radialGradient id="${id}k" cx="40%" cy="36%" r="70%"><stop offset="0" stop-color="${hautH}"/><stop offset=".55" stop-color="${haut}"/><stop offset="1" stop-color="${hautD}"/></radialGradient>
+<linearGradient id="${id}hl" x1="0" y1="14" x2="0" y2="62" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".32"/><stop offset=".35" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#000" stop-opacity=".32"/></linearGradient>
+<linearGradient id="${id}kl" x1="0" y1="72" x2="0" y2="100" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient>
+<radialGradient id="${id}irl" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="${shade(IRIS[av.a | 0] || '#3a2516', 0.45)}"/><stop offset="1" stop-color="${IRIS[av.a | 0] || '#3a2516'}"/></radialGradient>
+<radialGradient id="${id}irr" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="${shade(IRIS[av.a | 0] || '#3a2516', 0.45)}"/><stop offset="1" stop-color="${IRIS[av.a | 0] || '#3a2516'}"/></radialGradient>
+<clipPath id="${id}c"><circle cx="50" cy="50" r="50"/></clipPath>
+<clipPath id="${id}g"><path d="M32 47c0-14 8-23 18-23s18 9 18 23c0 9-3 16-8 21-3 3-6.5 5-10 5s-7-2-10-5c-5-5-8-12-8-21z"/></clipPath></defs>
+<g clip-path="url(#${id}c)"><rect width="100" height="100" fill="url(#${id}h)"/>
+<circle cx="50" cy="44" r="34" fill="#fff" opacity=".09"/><circle cx="50" cy="50" r="49" fill="none" stroke="#000" stroke-opacity=".25" stroke-width="6"/>
 <g transform="translate(-9 -8) scale(1.18)">
-${fr.hinten}
-<path d="M43 64h14v12c-4 3-10 3-14 0z" fill="${hautD}"/>
-${kleidung}
-<ellipse cx="31" cy="53" rx="3.5" ry="5" fill="${hautD}"/><ellipse cx="69" cy="53" rx="3.5" ry="5" fill="${hautD}"/>
-<path d="M32 48c0-14 8-24 18-24s18 10 18 24c0 13-8 24-18 24S32 61 32 48z" fill="url(#${id}k)"/>
-<ellipse cx="40" cy="58" rx="4" ry="2.2" fill="#e88a7a" opacity="${w ? 0.35 : 0.15}"/><ellipse cx="60" cy="58" rx="4" ry="2.2" fill="#e88a7a" opacity="${w ? 0.35 : 0.15}"/>
+${fr.hinten}${licht(fr.hinten)}
+<path d="M42.5 62h15v13c-4.5 3.5-10.5 3.5-15 0z" fill="${hautD}"/><path d="M42.5 66c4 4 11 4 15 0v-4h-15z" fill="${hautS}" opacity=".55"/>
+${kleidung}${kleidLicht}
+<ellipse cx="31.2" cy="52.5" rx="3.6" ry="5.2" fill="${hautD}"/><path d="M30.4 50.5q1.6-.8 2 2.5" stroke="${hautS}" stroke-width=".9" fill="none"/>
+<ellipse cx="68.8" cy="52.5" rx="3.6" ry="5.2" fill="${hautD}"/><path d="M69.6 50.5q-1.6-.8-2 2.5" stroke="${hautS}" stroke-width=".9" fill="none"/>
+<path d="M32 47c0-14 8-23 18-23s18 9 18 23c0 9-3 16-8 21-3 3-6.5 5-10 5s-7-2-10-5c-5-5-8-12-8-21z" fill="url(#${id}k)"/>
+<g clip-path="url(#${id}g)">
+<path d="M60 30c8 6 10 20 6 32-2 6-6 10-10 12 6-8 8-22 4-44z" fill="${hautS}" opacity=".28"/>
+<ellipse cx="50" cy="30" rx="20" ry="7" fill="${hautS}" opacity=".22"/>
+<ellipse cx="50" cy="74" rx="12" ry="4" fill="${hautS}" opacity=".3"/>
+</g>
+<ellipse cx="39.5" cy="58" rx="4.4" ry="2.4" fill="#e8806f" opacity="${w ? 0.32 : 0.14}"/><ellipse cx="60.5" cy="58" rx="4.4" ry="2.4" fill="#e8806f" opacity="${w ? 0.32 : 0.14}"/>
 ${augen}${brauen}
-<path d="M50 52c-1 4-2 6-3 8 1.5 1 4.5 1 6 0" stroke="${hautD}" stroke-width="1.3" fill="none" stroke-linecap="round"/>
-${mund}${bart}${fr.vorne}${brille}
+<path d="M50.6 49.5c.4 4 1.6 7 2.9 9.6" stroke="${hautS}" stroke-width="1" fill="none" stroke-linecap="round" opacity=".7"/>
+<path d="M46.4 59.4c1.2 1.4 5.9 1.4 7.2 0" stroke="${hautS}" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+<ellipse cx="47.8" cy="59.6" rx="1" ry=".6" fill="${hautS}" opacity=".6"/><ellipse cx="52.2" cy="59.6" rx="1" ry=".6" fill="${hautS}" opacity=".6"/>
+<path d="M49.4 50.5v6" stroke="#fff" stroke-width="1.1" opacity=".22" stroke-linecap="round"/>
+${mund}${bart}${fr.vorne}${licht(fr.vorne)}${brille}
 </g></g></svg>`;
   return svg;
 }
