@@ -280,8 +280,8 @@ export function kartenTextur(k) {
 export const kartenUrl = (k) => `/karten/${k < 0 ? 'rueckseite' : k}.webp`;
 
 /* ---------- Chips ---------- */
-export const CHIP_WERTE = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000, 2500000, 5000000];
-const CHIP_FARBEN = ['#5f6b78', '#12963f', '#ec7600', '#1b1b1b', '#e0267f', '#7024c8', '#eaa800', '#0896b6', '#d6141d', '#178a33', '#1a56c9', '#f45f00', '#c4101a', '#0f8a3b', '#1446b5', '#e85500', '#6514a0', '#111'];
+export const CHIP_WERTE = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000, 2500000, 5000000, 10000000, 25000000, 50000000, 100000000];
+const CHIP_FARBEN = ['#5f6b78', '#12963f', '#ec7600', '#1b1b1b', '#e0267f', '#7024c8', '#eaa800', '#0896b6', '#d6141d', '#178a33', '#1a56c9', '#f45f00', '#c4101a', '#0f8a3b', '#1446b5', '#e85500', '#6514a0', '#111', '#b8860b', '#0a7d7d', '#8b1a4a', '#2b2b2b'];
 export function chipFarbe(w) { const i = CHIP_WERTE.indexOf(w); return CHIP_FARBEN[i < 0 ? 0 : i]; }
 const chipCache = {};
 // Passt zum Blender-Modell: Mittel-Inlay bis 0.60 R, Goldlippe, Rille, Außenring mit 6 Kanten-Einlagen (je 20°, mittig bei 0°, 60°, ...)
