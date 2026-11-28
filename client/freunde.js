@@ -55,7 +55,16 @@ export async function freundeDialog() {
 function zeile(f, r, neuLaden, d) {
   const status = f.tisch ? 'Spielt ' + tischText(f.tisch) : f.online ? 'Online' : 'Offline';
   const knoepfe = el('div', { class: 'f-knoepfe' });
-  if (f.tisch && tischOeffnen) knoepfe.append(el('button', { class: 'knopf gruen klein', onclick: () => { ton('klick'); d.schliessen(); tischOeffnen(f.tisch); } }, 'Beitreten'));
+  if (f.tisch && tischOeffnen) {
+    const [sp, st] = f.tisch.split('-');
+    const stufe = (window.STUFEN && window.STUFEN[sp] || []).find((x) => x.id === st);
+    const fehlt = stufe && konto.ich && konto.ich.level < stufe.level ? stufe.level : 0;
+    knoepfe.append(el('button', { class: 'knopf gruen klein' + (fehlt ? ' aus' : ''), onclick: () => {
+      ton('klick');
+      if (fehlt) return toast(f.name + ' spielt an einem Tisch ab Level ' + fehlt + '.');
+      d.schliessen(); tischOeffnen(f.tisch);
+    } }, fehlt ? 'Ab Level ' + fehlt : 'Beitreten'));
+  }
   knoepfe.append(el('button', { class: 'knopf gold klein', html: SYM.geschenk + 'Senden', onclick: () => sendenDialog(f, r, neuLaden) }));
   if (f.eigen) knoepfe.append(el('button', { class: 'knopf dunkel klein', title: 'Entfernen', html: SYM.kreuz, onclick: async () => { await api('POST', '/api/freunde/weg', { id: f.id }); neuLaden(); } }));
   return el('div', { class: 'liste-zeile freund' + (f.online ? ' online' : '') },

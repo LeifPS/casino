@@ -43,6 +43,7 @@ export function tischVerbinden(id, beiNachricht, beiStatus, zuschauen = false) {
       clearInterval(ping);
       if (zu) return;
       if (e.code === 4000) { beiStatus && beiStatus('woanders'); return; }
+      if (e.code === 4003) { beiStatus && beiStatus('level:' + String(e.reason || '').split(':')[1]); return; }
       beiStatus && beiStatus('getrennt');
       setTimeout(auf, Math.min(8000, 600 * Math.pow(1.7, versuche++)));
     };

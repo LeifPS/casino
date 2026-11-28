@@ -539,3 +539,4 @@ input { font: inherit; }
 .privat-spiel .titel { font-size: 17px; }
 .code-knopf { letter-spacing: .08em; }
 @media (max-width: 900px) { .lobby-banner { flex-wrap: wrap; } .banner.privat { flex-basis: 100%; } }
+.knopf.aus { filter: grayscale(.8) brightness(.75); }

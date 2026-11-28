@@ -49,9 +49,13 @@ export class Tisch {
     if (!sid) return new Response('nicht angemeldet', { status: 401 });
     const profil = await K.kurzprofil(this.db, sid);
     if (!profil) return new Response('nicht angemeldet', { status: 401 });
-    if (profil.level < this.info.stufe.level) return new Response('level', { status: 403 });
     const [client, server] = Object.values(new WebSocketPair());
     server.accept();
+    // Level zu niedrig: Verbindung annehmen und mit Grund schließen, damit der Browser es anzeigen kann (statt endlos neu zu verbinden)
+    if (profil.level < this.info.stufe.level) {
+      try { server.send(JSON.stringify({ t: 'hinweis', text: 'Dieser Tisch ist ab Level ' + this.info.stufe.level + '.' })); server.close(4003, 'level:' + this.info.stufe.level); } catch (e) { }
+      return new Response(null, { status: 101, webSocket: client });
+    }
     // dieselbe Person doppelt verbunden: alte Verbindung schließen
     for (const [ws, v] of this.verb) if (v.sid === sid) { try { ws.close(4000, 'woanders'); } catch (e) { } this.verb.delete(ws); }
     const v = { sid, profil };
