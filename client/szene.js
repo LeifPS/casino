@@ -94,7 +94,7 @@ export class Buehne {
     this.renderer.domElement.className = 'drei';
     huelle.prepend(this.renderer.domElement);
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color('#0a2f5a');
+    this.scene.background = new THREE.Color('#140d09');
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     this.scene.environmentIntensity = 0.55;
@@ -191,15 +191,15 @@ export class Buehne {
 function teppichTextur() {
   const c = document.createElement('canvas'); c.width = c.height = 256;
   const g = c.getContext('2d');
-  g.fillStyle = '#0d3766'; g.fillRect(0, 0, 256, 256);
-  g.strokeStyle = '#1a5191'; g.lineWidth = 4;
+  g.fillStyle = '#241710'; g.fillRect(0, 0, 256, 256);
+  g.strokeStyle = '#4a2f1c'; g.lineWidth = 4;
   const muster = (x, y, s) => {
     g.beginPath(); g.arc(x, y, 34 * s, 0, Math.PI * 2); g.stroke();
     g.beginPath(); g.arc(x, y, 14 * s, 0, Math.PI * 2); g.stroke();
     for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; g.beginPath(); g.moveTo(x + Math.cos(a) * 40 * s, y + Math.sin(a) * 40 * s); g.lineTo(x + Math.cos(a) * 56 * s, y + Math.sin(a) * 56 * s); g.stroke(); }
   };
   muster(128, 128, 1); muster(0, 0, .6); muster(256, 0, .6); muster(0, 256, .6); muster(256, 256, .6);
-  g.fillStyle = '#164b86';
+  g.fillStyle = '#6b4322';
   for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + Math.PI / 4; g.beginPath(); g.arc(128 + Math.cos(a) * 90, 128 + Math.sin(a) * 90, 6, 0, Math.PI * 2); g.fill(); }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   return t;

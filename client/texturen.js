@@ -9,6 +9,17 @@ function textur(c, srgb = true) {
 }
 function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }
 
+// LGH-Logo als Druck auf dem Filz (wird nachgeladen, dann die Textur aktualisiert)
+let logoBild = null;
+function logoAufFilz(g, t, x, y, hoehe, alpha = 0.16) {
+  if (!logoBild) logoBild = new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = '/bilder/lgh-weiss.svg'; });
+  logoBild.then((im) => {
+    if (!im) return;
+    const b = hoehe * (1122 / 1283);
+    g.save(); g.globalAlpha = alpha; g.drawImage(im, x - b / 2, y - hoehe / 2, b, hoehe); g.restore();
+    t.needsUpdate = true;
+  });
+}
 function filzGrund(g, w, h, f1 = '#2f7fc1', f2 = '#1b5a98') {
   const gr = g.createRadialGradient(w / 2, h * .45, h * .1, w / 2, h / 2, w * .62);
   gr.addColorStop(0, f1); gr.addColorStop(1, f2);
@@ -26,15 +37,15 @@ export function pokerFilz(blinds) {
   const [c, g] = canvas(W, H);
   filzGrund(g, W, H, '#3687c9', '#1d5f9e');
   g.save(); g.translate(W / 2, H / 2 + 40);
-  g.fillStyle = 'rgba(255,255,255,.10)'; g.font = '800 italic 120px BC'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText('TEXAS HOLD\'EM', 0, -10);
-  g.font = '700 46px BC'; g.fillStyle = 'rgba(255,255,255,.13)';
-  g.fillText('BLINDS ' + kurz(blinds[0]) + ' / ' + kurz(blinds[1]), 0, 80);
+  g.font = '700 46px BC'; g.fillStyle = 'rgba(255,255,255,.14)'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('TEXAS HOLD\'EM · BLINDS ' + kurz(blinds[0]) + ' / ' + kurz(blinds[1]), 0, 150);
   g.restore();
   // Linie um den Kartenbereich
   g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 5;
   rundRechteck(g, W / 2 - 420, H / 2 - 150, 840, 240, 40); g.stroke();
-  return textur(c);
+  const t = textur(c);
+  logoAufFilz(g, t, W / 2, H / 2 + 20, 250, 0.13);
+  return t;
 }
 
 /* ---------- Blackjack ---------- */
@@ -89,7 +100,9 @@ export function bjFilz(stufe) {
   const [lx, ly] = px(0, 0.03);
   g.fillStyle = 'rgba(255,255,255,.14)'; g.font = '700 40px BC'; g.textAlign = 'center';
   g.fillText('EINSATZ ' + kurz(stufe.min) + ' – ' + kurz(stufe.max), lx, ly + 360);
-  return textur(c);
+  const t = textur(c);
+  logoAufFilz(g, t, lx, ly + 190, 190, 0.14);
+  return t;
 }
 
 /* ---------- Roulette-Tableau ---------- */

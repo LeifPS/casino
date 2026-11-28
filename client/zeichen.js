@@ -77,7 +77,7 @@ export const SPIEL_ICONS = {
   'Karibisches Poker': '<path d="M44 66c2-16 1-30-4-44" stroke="#8a5a2b" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M40 22c-10-6-22-4-28 4 10-2 18 0 28-4zM40 22c4-10 16-14 26-10-10 2-18 4-26 10zM40 22c10-2 22 4 26 14-8-6-16-8-26-14zM40 22c-8 2-16 12-16 22 4-10 10-16 16-22z" fill="#2fa52f"/><ellipse cx="44" cy="68" rx="24" ry="5" fill="#e9c27a"/>',
   'Pokerwetten': chip(40, 42, 24, '#c62828') + '<text x="40" y="48" font-family="BC" font-weight="800" font-style="italic" font-size="16" text-anchor="middle" fill="#c62828">x5</text>',
   'Split Bet Poker': chip(28, 48, 14, '#1565c0') + chip(52, 48, 14, '#e98b1a') + '<path d="M40 14v18M32 24l8 8 8-8" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
-  'Spades': farbe(0, 44, 40, 50, '#1b1b1b'),
+  'Spades': farbe(0, 44, 40, 50, '#f3ead8'),
   'Flieger': '<path d="M14 46l60-26-22 34-8-12-12 10 2-14z" fill="#e5383b"/><path d="M44 42l30-22-38 18z" fill="#b3201b"/><text x="58" y="66" font-family="BC" font-weight="800" font-style="italic" font-size="16" fill="#ffd34d">x5</text>',
   'Glücksrad': '<g transform="translate(44 40)">' + [0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const a0 = i / 8 * Math.PI * 2, a1 = (i + 1) / 8 * Math.PI * 2; const c = ['#e5383b', '#ffd34d', '#2fa52f', '#1d6cc0'][i % 4]; return `<path d="M0 0L${(Math.cos(a0) * 26).toFixed(1)} ${(Math.sin(a0) * 26).toFixed(1)}A26 26 0 0 1 ${(Math.cos(a1) * 26).toFixed(1)} ${(Math.sin(a1) * 26).toFixed(1)}z" fill="${c}"/>`; }).join('') + '<circle r="26" fill="none" stroke="#d39a14" stroke-width="4"/><circle r="5" fill="#fff"/><path d="M-5 -34h10l-5 9z" fill="#fff"/></g>',
 };

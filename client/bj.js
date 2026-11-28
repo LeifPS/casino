@@ -34,7 +34,7 @@ export class BlackjackSpiel {
     for (let p = 0; p < 5; p++) { const q = bjPunkt(p, 1.9); sessel(this.b.wurzel, q.x, -q.y, 0, -0.62).scale.setScalar(0.78); }
     this.rackFuellen();
     // Croupier (Porträt hinter dem Tisch)
-    const cr = el('div', { class: 'sitz' }, el('div', { class: 'karte-sitz' }, el('div', { class: 'av', html: avatarSvg(CROUPIER_AV) }), el('div', { class: 'schild' }, el('div', { class: 'n' }, 'Croupière'), el('div', { class: 'c', style: 'color:#b9d4f2' }, 'Mia'))));
+    const cr = el('div', { class: 'sitz' }, el('div', { class: 'karte-sitz' }, el('div', { class: 'av', html: avatarSvg(CROUPIER_AV) }), el('div', { class: 'schild' }, el('div', { class: 'n' }, 'Croupière'), el('div', { class: 'c', style: 'color:var(--text2)' }, 'Mia'))));
     this.b.anheften(cr, V(0, 0.66, 0.12));
     this.croupierWert = el('div', { class: 'wert-blase versteckt' });
     this.b.anheften(this.croupierWert, V(0, 0.13, 0.02));
@@ -94,7 +94,7 @@ export class BlackjackSpiel {
     this.knVers = el('div', { class: 'reihe' }, el('div', { class: 'titel', style: 'align-self:center;font-size:20px;margin-right:8px' }, 'Versicherung?'),
       k('Nein', 'rot', () => this.a.senden({ t: 'versicherung', ja: false })), k('Ja', 'gruen', () => this.a.senden({ t: 'versicherung', ja: true })));
     this.knSitzen = el('div', { class: 'reihe' }, k('Hinsetzen', 'gruen', () => this.a.senden({ t: 'hinsetzen', platz: -1 })));
-    this.hinweis = el('div', { class: 'titel', style: 'text-align:right;font-size:18px;color:#b9d4f2;padding:6px' });
+    this.hinweis = el('div', { class: 'titel', style: 'text-align:right;font-size:18px;color:var(--text2);padding:6px' });
     this.a.aktionen.append(this.chipLeiste, this.knWetten, this.knSpiel, this.knVers, this.knSitzen, this.hinweis);
   }
   zug(a) { this.a.senden({ t: 'zug', a }); this.knSpiel.querySelectorAll('button').forEach((b) => b.disabled = true); }

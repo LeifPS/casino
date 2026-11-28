@@ -41,7 +41,7 @@ export class RouletteSpiel {
     this.kugel = modell('kugel'); this.kugel.scale.setScalar(1.25); this.kugel.visible = false;
     kessel.add(this.kugel);
     for (const [x, y] of SITZE) sessel(this.b.wurzel, x * 1.12, -y * 1.18, 0.4, 0).scale.setScalar(0.75);
-    const cr = el('div', { class: 'sitz' }, el('div', { class: 'karte-sitz' }, el('div', { class: 'av', html: avatarSvg(CROUPIER_AV) }), el('div', { class: 'schild' }, el('div', { class: 'n' }, 'Croupier'), el('div', { class: 'c', style: 'color:#b9d4f2' }, 'Luca'))));
+    const cr = el('div', { class: 'sitz' }, el('div', { class: 'karte-sitz' }, el('div', { class: 'av', html: avatarSvg(CROUPIER_AV) }), el('div', { class: 'schild' }, el('div', { class: 'n' }, 'Croupier'), el('div', { class: 'c', style: 'color:var(--text2)' }, 'Luca'))));
     this.b.anheften(cr, V(-0.66, 0.66, 0.1));
     // Gewinnmarke (Dolly)
     const m = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.06, 24), new THREE.MeshStandardMaterial({ color: '#f5f0e0', metalness: 0.2, roughness: 0.3 }));
@@ -222,7 +222,7 @@ export class RouletteSpiel {
     this.chipLeiste.classList.toggle('versteckt', !wetten);
     this.kn.classList.toggle('versteckt', !wetten);
     const summe = meine.reduce((a, w) => a + w.b, 0);
-    this.summe.innerHTML = summe ? 'Einsatz: ' + chips(summe) : (wetten ? '<span style="color:#b9d4f2">Tippe aufs Tableau, um zu setzen</span>' : '');
+    this.summe.innerHTML = summe ? 'Einsatz: ' + chips(summe) : (wetten ? '<span style="color:var(--text2)">Tippe aufs Tableau, um zu setzen</span>' : '');
     this.kRueck.disabled = !summe; this.kLoeschen.disabled = !summe; this.kDoppel.disabled = !summe;
     this.kWieder.disabled = !!summe || !z.letzte; this.kFertig.disabled = !summe || z.bereit;
     this.kFertig.textContent = z.bereit ? 'Bereit' : 'Fertig';

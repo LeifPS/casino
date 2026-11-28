@@ -103,7 +103,7 @@ export function lobbyZeigen(wurzel) {
   const klein = el('div', { class: 'spiele-klein' });
   for (const n of BALD) klein.append(el('button', { class: 'kachel bald', onclick: () => toast(n + ' kommt bald!') },
     el('div', { class: 'bild', html: spielIcon(n) }), el('div', { class: 'nm titel' }, n), el('div', { class: 'bald-band' }, 'Bald')));
-  inhalt.append(gross, klein, el('div', { style: 'text-align:center;color:#6f95c4;font:500 12px B;margin-top:22px' }, 'Nur Spielgeld – kein Echtgeld, nichts zu kaufen.'));
+  inhalt.append(gross, klein, el('div', { style: 'text-align:center;color:var(--text3);font:500 12px B;margin-top:22px;display:flex;justify-content:center;align-items:center;gap:10px' }, el('span', { class: 'lgh-marke', html: '<img src="/bilder/lgh-weiss.svg" alt="LGH">' }), 'Nur Spielgeld – kein Echtgeld, nichts zu kaufen.'));
   lobby.append(leiste, inhalt);
   wurzel.append(lobby);
   const tick = () => {

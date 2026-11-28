@@ -116,7 +116,7 @@ export function missionenDialog() {
     const m = konto.ich.missionen;
     const box = el('div', {});
     const morgen = new Date(); morgen.setHours(24, 0, 0, 0);
-    box.append(el('div', { style: 'text-align:center;color:#b9d4f2;font:600 13px B;margin-bottom:10px' }, 'Neue Missionen in ' + dauer((morgen - Date.now()) / 1000)));
+    box.append(el('div', { style: 'text-align:center;color:var(--text2);font:600 13px B;margin-bottom:10px' }, 'Neue Missionen in ' + dauer((morgen - Date.now()) / 1000)));
     m.liste.forEach((x, i) => {
       const fertig = x.stand >= x.ziel;
       const k = x.ab ? el('div', { class: 'haken-ok', html: SYM.haken }) :
@@ -149,7 +149,7 @@ export function erfolgeDialog() {
     const box = el('div', {});
     const l = konto.ich.erfolge.slice().sort((a, b) => (b.erreicht && !b.abgeholt) - (a.erreicht && !a.abgeholt) || a.abgeholt - b.abgeholt);
     const n = konto.ich.erfolge.filter((e) => e.abgeholt).length;
-    box.append(el('div', { style: 'text-align:center;color:#b9d4f2;font:600 14px B;margin-bottom:8px' }, n + ' von ' + konto.ich.erfolge.length + ' Erfolgen'));
+    box.append(el('div', { style: 'text-align:center;color:var(--text2);font:600 14px B;margin-bottom:8px' }, n + ' von ' + konto.ich.erfolge.length + ' Erfolgen'));
     for (const e of l) {
       box.append(el('div', { class: 'liste-zeile', style: e.abgeholt ? 'opacity:.7' : '' },
         el('div', { style: 'width:40px;height:40px;filter:' + (e.erreicht ? 'none' : 'grayscale(1) brightness(.6)'), html: IKON.erfolg }),
@@ -170,7 +170,7 @@ export function erfolgeDialog() {
 
 /* ---------- Ranglisten ---------- */
 export async function ranglistenDialog(start = 'turnier') {
-  const box = el('div', {}, el('div', { style: 'text-align:center;padding:30px;color:#b9d4f2' }, 'Lade …'));
+  const box = el('div', {}, el('div', { style: 'text-align:center;padding:30px;color:var(--text2)' }, 'Lade …'));
   const d = dialog({ titel: 'Ranglisten', inhalt: box, breite: 600 });
   let r; try { r = await api('GET', '/api/ranglisten'); } catch (e) { box.textContent = 'Konnte nicht geladen werden.'; return; }
   let art = start;
@@ -194,7 +194,7 @@ export async function ranglistenDialog(start = 'turnier') {
         el('div', { class: 'nm' }, x.name, el('small', {}, 'Level ' + x.level)),
         el('div', { class: 'wert', html: art === 'level' ? 'Lv. ' + x.wert : chips(x.wert, true) })));
     });
-    if (!ichDrin) box.append(el('div', { style: 'text-align:center;color:#b9d4f2;font:600 13px B;margin-top:6px' }, art === 'turnier' ? 'Gewinne Runden, um in die Rangliste zu kommen!' : 'Du bist noch nicht in den Top 50.'));
+    if (!ichDrin) box.append(el('div', { style: 'text-align:center;color:var(--text2);font:600 13px B;margin-top:6px' }, art === 'turnier' ? 'Gewinne Runden, um in die Rangliste zu kommen!' : 'Du bist noch nicht in den Top 50.'));
   };
   zeigen();
 }
@@ -235,7 +235,7 @@ export function profilDialog() {
       setzen({ name: name.value.trim(), av: { ...ed.av } }); toast('Gespeichert', 'gruen'); d.schliessen();
     } catch (e) { toast(e.message === 'name' ? 'Name: 3–16 Zeichen, nur Buchstaben, Zahlen, Leerzeichen, _ . -' : 'Fehler beim Speichern'); }
   } }, 'Speichern');
-  const d = dialog({ titel: 'Profil', inhalt: el('div', {}, el('div', { style: 'font:600 13px B;color:#b9d4f2;margin-bottom:4px' }, 'Name'), name, el('div', { style: 'height:12px' }), ed.knoten, statBox), fuss: [speichern], breite: 600 });
+  const d = dialog({ titel: 'Profil', inhalt: el('div', {}, el('div', { style: 'font:600 13px B;color:var(--text2);margin-bottom:4px' }, 'Name'), name, el('div', { style: 'height:12px' }), ed.knoten, statBox), fuss: [speichern], breite: 600 });
 }
 
 export function einstellungenDialog() {

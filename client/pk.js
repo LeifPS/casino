@@ -77,7 +77,7 @@ export class PokerSpiel {
     this.knWeiter = el('div', { class: 'reihe' }, k('Weiterspielen', 'gruen', () => this.a.senden({ t: 'weiter' })));
     this.knNach = el('div', { class: 'reihe' }, k('Chips nachkaufen', 'gold', () => this.a.senden({ t: 'nachkaufen' })));
     this.knSitzen = el('div', { class: 'reihe' }, k('Hinsetzen', 'gruen', () => this.a.senden({ t: 'hinsetzen', platz: -1 })));
-    this.hinweis = el('div', { class: 'titel', style: 'text-align:right;font-size:18px;color:#b9d4f2;padding:4px 6px' });
+    this.hinweis = el('div', { class: 'titel', style: 'text-align:right;font-size:18px;color:var(--text2);padding:4px 6px' });
     this.a.aktionen.append(this.hinweis, this.raiseBox, this.knZug, this.knVor, this.knWeiter, this.knNach, this.knSitzen);
   }
   vorKnopf(t, art) {

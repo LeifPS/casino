@@ -9,7 +9,7 @@
 
 :root {
   --blau1: #1d6cc0; --blau2: #0f4a8c; --blau3: #0a3466; --nacht: #071d3a; --cyan: #33d6ff; --gold: #ffd34d; --gold2: #e9a420;
-  --gruen1: #49c22e; --gruen2: #1d7d12; --rot: #e5383b; --text: #fff; --text2: #b9d4f2; --rand: rgba(140, 200, 255, .35);
+  --gruen1: #49c22e; --gruen2: #1d7d12; --rot: #e5383b; --text: #fff; --text2: var(--text2); --rand: rgba(140, 200, 255, .35);
   --sicher-oben: env(safe-area-inset-top, 0px); --sicher-unten: env(safe-area-inset-bottom, 0px);
   --leiste: 58px; --frei-links: 74px;
 }
@@ -441,9 +441,9 @@ input { font: inherit; }
 /* Freunde */
 .freunde-hinzu { display: flex; gap: 8px; margin-bottom: 10px; }
 .freunde-hinzu .feld { flex: 1; min-width: 0; }
-.freunde-info { color: #b9d4f2; font: 600 14px B; margin: 0 2px 10px; }
+.freunde-info { color: var(--text2); font: 600 14px B; margin: 0 2px 10px; }
 .freunde-liste { display: flex; flex-direction: column; gap: 8px; max-height: min(56vh, 520px); overflow-y: auto; padding-right: 2px; }
-.freunde-liste .leer { color: #9fb8d6; text-align: center; padding: 22px 10px; font: 500 15px B; }
+.freunde-liste .leer { color: var(--text3); text-align: center; padding: 22px 10px; font: 500 15px B; }
 .freund { display: flex; align-items: center; gap: 12px; padding: 8px 10px; }
 .f-av { width: 52px; height: 52px; border-radius: 50%; overflow: hidden; flex: 0 0 auto; background: #0b2c57; box-shadow: 0 0 0 2px rgba(255,220,130,.35); }
 .f-av.gross { width: 92px; height: 92px; margin: 0 auto 6px; }
@@ -452,7 +452,7 @@ input { font: inherit; }
 .f-name { font: 800 17px B; color: #fff; display: flex; align-items: center; gap: 6px; justify-content: inherit; }
 .senden .f-name { justify-content: center; }
 .f-hub { font: 800 10px B; letter-spacing: .06em; text-transform: uppercase; background: linear-gradient(135deg, #ffd36b, #ff8a4a); color: #1a1208; padding: 2px 6px; border-radius: 6px; }
-.f-status { color: #9fb8d6; font: 500 13px B; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; }
+.f-status { color: var(--text3); font: 500 13px B; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; }
 .f-punkt { width: 8px; height: 8px; border-radius: 50%; background: #6b7d93; flex: 0 0 auto; }
 .freund.online .f-punkt { background: #5fe03a; box-shadow: 0 0 6px #5fe03a; }
 .f-knoepfe { display: flex; gap: 6px; flex: 0 0 auto; }
@@ -461,5 +461,62 @@ input { font: inherit; }
 .senden-betrag { font-size: 30px; color: var(--gold); margin: 8px 0; }
 .senden input[type=range] { width: 100%; }
 .senden-schnell { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; }
-.klein-info { color: #9fb8d6; font: 500 13px B; margin-top: 8px; }
+.klein-info { color: var(--text3); font: 500 13px B; margin-top: 8px; }
 @media (max-width: 520px) { .freund { flex-wrap: wrap; } .f-knoepfe { width: 100%; justify-content: flex-end; } }
+
+/* =====================================================================
+   LGH-Look: dunkles Warmbraun mit Bernstein-Verlauf wie das LGH-Logo (überschreibt die blauen Grundfarben)
+   ===================================================================== */
+:root {
+  --nacht: #120d09; --text2: #e2cfb5; --text3: #b39d82; --rand: rgba(255, 196, 120, .28);
+  --lgh: linear-gradient(135deg, #ffd36b 0%, #ff8a4a 100%); --lgh-dunkel: #1a1208;
+  --glas: linear-gradient(180deg, rgba(46, 33, 23, .94), rgba(20, 14, 10, .95));
+}
+.teppich {
+  background-color: #1a110c;
+  background-image:
+    radial-gradient(ellipse at 50% -10%, rgba(255, 160, 70, .22), transparent 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cg fill='none' stroke='%233d2718' stroke-width='1.5' opacity='.9'%3E%3Ccircle cx='32' cy='32' r='12'/%3E%3Ccircle cx='32' cy='32' r='5'/%3E%3Cpath d='M32 14v-8M32 50v8M14 32h-8M50 32h8M19 19l-5-5M45 45l5 5M45 19l5-5M19 45l-5 5'/%3E%3Ccircle cx='0' cy='0' r='6'/%3E%3Ccircle cx='64' cy='0' r='6'/%3E%3Ccircle cx='0' cy='64' r='6'/%3E%3Ccircle cx='64' cy='64' r='6'/%3E%3C/g%3E%3C/svg%3E");
+}
+/* Standard-Knöpfe im LGH-Verlauf */
+.knopf, .aktion {
+  background-image: linear-gradient(180deg, rgba(255,255,255,.4) 0, rgba(255,255,255,.08) 48%, rgba(0,0,0,0) 52%, rgba(120,50,0,.12) 100%), var(--lgh);
+  border-color: #ffe2a8; color: var(--lgh-dunkel); text-shadow: 0 1px 0 rgba(255,255,255,.35);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -3px 0 rgba(120,50,0,.25), 0 4px 0 rgba(40, 20, 6, .7), 0 8px 16px rgba(0,0,0,.4);
+}
+.knopf.gruen, .aktion.gruen, .knopf.rot, .aktion.rot { color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.4); }
+.knopf.dunkel {
+  background-image: linear-gradient(180deg, rgba(255,255,255,.12) 0, rgba(255,255,255,.03) 48%, rgba(0,0,0,0) 52%, rgba(0,0,0,.2) 100%), linear-gradient(#4a3524, #2a1d13);
+  border-color: rgba(255, 200, 130, .3); color: #f7ead8; text-shadow: 0 1px 0 rgba(0,0,0,.5);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.15), inset 0 -2px 0 rgba(0,0,0,.3), 0 3px 0 rgba(20, 10, 4, .7), 0 6px 12px rgba(0,0,0,.4);
+}
+.paneel {
+  background: radial-gradient(120% 70% at 50% 0%, rgba(255, 160, 70, .18), transparent 60%), linear-gradient(#2c2017, #1d150f 55%, #150f0b);
+  box-shadow: 0 0 0 1px rgba(255, 205, 120, .55), 0 0 0 3px rgba(18, 12, 8, .95), 0 0 0 4px rgba(255, 205, 120, .22), 0 24px 60px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.1);
+}
+.dialog .zu { background: linear-gradient(#4a3524, #2a1d13); border-color: rgba(255, 200, 130, .35); }
+.dialog .kopf::after { background: linear-gradient(90deg, transparent, #ff8a4a 25%, #ffd36b 50%, #ff8a4a 75%, transparent); }
+.schleier { background: radial-gradient(circle at 50% 40%, rgba(30, 18, 10, .55), rgba(8, 5, 3, .88)); }
+.feld { border-color: rgba(255, 200, 130, .35); background: rgba(0,0,0,.35); }
+.feld:focus { border-color: #ffb340; }
+.leiste { background: linear-gradient(180deg, rgba(40, 28, 19, .97), rgba(16, 11, 8, .97)); box-shadow: 0 1px 0 rgba(255, 190, 100, .55), 0 2px 0 rgba(0,0,0,.5), 0 8px 20px rgba(0,0,0,.5); }
+.leiste .profil .xpb i, .fortschritt i { background: linear-gradient(180deg, rgba(255,255,255,.45), rgba(255,255,255,0) 55%), var(--lgh); }
+.punkt { box-shadow: 0 0 0 2px #1a110c; }
+.kachel {
+  border-color: rgba(255, 205, 140, .45);
+  background: radial-gradient(120% 90% at 30% 0%, rgba(255, 170, 80, .28), transparent 55%), linear-gradient(#3b2a1c, #2a1d13 60%, #1e150e);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), inset 0 -4px 0 rgba(0,0,0,.3), 0 0 0 1px rgba(10, 6, 3, .8), 0 10px 22px rgba(0,0,0,.5);
+}
+.spiele-gross .kachel { background: radial-gradient(120% 90% at 30% 0%, rgba(255, 180, 90, .35), transparent 55%), linear-gradient(#4a3221, #2c1e13 60%, #1f150d); box-shadow: inset 0 1px 0 rgba(255,255,255,.2), inset 0 -4px 0 rgba(0,0,0,.3), 0 0 0 1px rgba(255, 205, 120, .45), 0 12px 26px rgba(0,0,0,.55); }
+.stufe { background: radial-gradient(120% 90% at 30% 0%, rgba(255, 170, 80, .28), transparent 55%), linear-gradient(#3e2c1e, #241910); border-color: rgba(255, 205, 140, .4); }
+.reiter button.an { background: linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,0) 50%), var(--lgh); color: var(--lgh-dunkel); }
+.liste-zeile { background: linear-gradient(180deg, rgba(255, 220, 170, .06), rgba(0,0,0,.2)); border-color: rgba(255, 220, 170, .07); }
+.sitz .schild { border-color: rgba(255, 210, 150, .25); }
+.chat { background: linear-gradient(180deg, rgba(40, 28, 19, .88), rgba(16, 11, 8, .92)); border-color: rgba(255, 210, 150, .18); }
+.emo-wahl { background: linear-gradient(180deg, rgba(46, 33, 23, .97), rgba(18, 12, 8, .97)); }
+.erhoehen-box .schnell button { color: #f7ead8; }
+.f-av { background: #2a1d13; }
+.konto-chips .plus { background: radial-gradient(circle at 35% 30%, #8df46a, #2a9419 60%, #1a6a0e); }
+/* LGH-Logo klein in der Lobby-Fußzeile */
+.lgh-marke { display: inline-flex; align-items: center; gap: 8px; opacity: .7; }
+.lgh-marke img { height: 22px; }
