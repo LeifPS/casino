@@ -3,7 +3,6 @@ import { el, $, toast } from './ui.js';
 import { api, hatSitzung, sitzungSetzen, hubAusweis } from './api.js';
 import { konto, laden, zeitAbgleich } from './konto.js';
 import { vorladen } from './szene.js';
-import { kartenVorladen } from './texturen.js';
 import { lobbyZeigen, lobbyInit } from './lobby.js';
 import { TischAnsicht } from './tischansicht.js';
 import * as B from './belohnungen.js';
@@ -42,7 +41,7 @@ lobbyInit(tischOeffnen);
 
 async function start() {
   balken(0.05, 'Lade Tische …');
-  const modelle = Promise.all([vorladen((p) => balken(0.05 + p * 0.6)), kartenVorladen()]);
+  const modelle = vorladen((p) => balken(0.05 + p * 0.6));
   try {
     const st = await api('GET', '/api/stufen'); window.STUFEN = st.stufen;
     await anmelden();
