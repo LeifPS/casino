@@ -1,5 +1,5 @@
 // Ein Tisch = ein Durable Object. Verwaltet Verbindungen, Plätze, Chat und Mitspieler; die Spielregeln liegen in den Steuerungen.
-import { tischInfo } from './tische.js';
+import { tischInfo, mindestChips } from './tische.js';
 import * as K from './konto.js';
 import { BOTS, botNachId, freierBot, satz, natuerlich, antwortAuf, persKopie } from './bots.js';
 import { zufall, zufallInt } from './spiele/karten.js';
@@ -52,9 +52,10 @@ export class Tisch {
     if (!profil) return new Response('nicht angemeldet', { status: 401 });
     const [client, server] = Object.values(new WebSocketPair());
     server.accept();
-    // Level zu niedrig: Verbindung annehmen und mit Grund schließen, damit der Browser es anzeigen kann (statt endlos neu zu verbinden)
-    if (profil.level < this.info.stufe.level) {
-      try { server.send(JSON.stringify({ t: 'hinweis', text: 'Dieser Tisch ist ab Level ' + this.info.stufe.level + '.' })); server.close(4003, 'level:' + this.info.stufe.level); } catch (e) { }
+    // Zu wenig Chips: Verbindung annehmen und mit Grund schließen, damit der Browser es anzeigen kann (statt endlos neu zu verbinden)
+    const noetig = mindestChips(this.info.spiel, this.info.stufe);
+    if (this.platzVon(sid) < 0 && profil.chips < noetig) {
+      try { server.close(4003, 'chips:' + noetig); } catch (e) { }
       return new Response(null, { status: 101, webSocket: client });
     }
     // dieselbe Person doppelt verbunden: alte Verbindung schließen

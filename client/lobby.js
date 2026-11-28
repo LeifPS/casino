@@ -131,17 +131,18 @@ export function stufenWahl(spiel, privat = false) {
   let empf = stufen[0];
   for (const s of stufen) {
     const passt = spiel === 'pk' ? ich.chips >= s.minBuy * 2 : ich.chips >= s.min * 40;
-    if (ich.level >= s.level && passt) empf = s;
+    if (passt) empf = s;
   }
   for (const s of stufen) {
-    const gesperrt = ich.level < s.level;
+    const noetig = spiel === 'pk' ? s.minBuy : s.min;
+    const gesperrt = ich.chips < noetig;
     const text = spiel === 'pk' ? 'Blinds ' + kurz(s.sb) + ' / ' + kurz(s.bb) : 'Einsatz ' + kurz(s.min) + ' – ' + kurz(s.max);
     const sub = spiel === 'pk' ? 'Buy-in ' + kurz(s.minBuy) + ' – ' + kurz(s.maxBuy) : fmt(Math.round(online(spiel) / (2 + stufen.indexOf(s) * 1.6))) + ' Spieler';
     const k = el('button', { class: 'stufe' + (gesperrt ? ' gesperrt' : '') + (s === empf ? ' empfohlen' : ''), onclick: () => {
       ton('klick');
-      if (gesperrt) return toast('Ab Level ' + s.level + ' freigeschaltet');
+      if (gesperrt) return toast('Dafür brauchst du mindestens ' + fmt(noetig) + ' Chips');
       d.schliessen(); los(spiel, s.id, privat);
-    } }, el('div', { class: 's1' }, s.name), el('div', { class: 's2', html: text }), el('div', { class: 's3' }, sub), gesperrt ? el('div', { class: 'schloss', html: SYM.schloss + 'Level ' + s.level }) : null);
+    } }, el('div', { class: 's1' }, s.name), el('div', { class: 's2', html: text }), el('div', { class: 's3' }, sub), gesperrt ? el('div', { class: 'schloss', html: SYM.schloss + 'Ab ' + kurz(noetig) + ' Chips' }) : null);
     box.append(k);
   }
   const jetzt = el('button', { class: 'knopf gruen gross glanz', onclick: () => { ton('klick'); d.schliessen(); los(spiel, empf.id, privat); } }, privat ? 'Privaten Tisch erstellen' : 'Jetzt spielen');
@@ -154,7 +155,7 @@ async function los(spiel, stufe, privat = false) {
     if (r.fehler) throw new Error(r.fehler);
     starteTisch(r.id);
   } catch (e) {
-    toast(e.message === 'level' ? 'Dein Level reicht noch nicht' : 'Tisch konnte nicht geöffnet werden');
+    toast(e.message === 'chips' ? 'Dafür hast du nicht genug Chips' : 'Tisch konnte nicht geöffnet werden');
   }
 }
 
@@ -166,7 +167,7 @@ export function privatDialog() {
     e && e.preventDefault();
     const code = feld.value.trim(); if (code.length !== 5) return toast('Der Code hat 5 Zeichen.');
     const r = await api('POST', '/api/privat/beitreten', { code });
-    if (r.fehler) return toast(r.fehler === 'level' ? 'Dafür brauchst du Level ' + r.level : 'Diesen Tisch gibt es nicht.');
+    if (r.fehler) return toast(r.fehler === 'chips' ? 'Dafür brauchst du mindestens ' + fmt(r.noetig) + ' Chips' : 'Diesen Tisch gibt es nicht.');
     d.schliessen(); starteTisch(r.id);
   };
   const spielK = (sp, name, bild) => el('button', { class: 'privat-spiel', onclick: () => { ton('klick'); d.schliessen(); stufenWahl(sp, true); } },

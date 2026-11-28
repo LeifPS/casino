@@ -58,12 +58,13 @@ function zeile(f, r, neuLaden, d) {
   if (f.tisch && tischOeffnen) {
     const [sp, st] = f.tisch.split('-');
     const stufe = (window.STUFEN && window.STUFEN[sp] || []).find((x) => x.id === st);
-    const fehlt = stufe && konto.ich && konto.ich.level < stufe.level ? stufe.level : 0;
+    const noetig = stufe ? (sp === 'pk' ? stufe.minBuy : stufe.min) : 0;
+    const fehlt = konto.ich && konto.ich.chips < noetig ? noetig : 0;
     knoepfe.append(el('button', { class: 'knopf gruen klein' + (fehlt ? ' aus' : ''), onclick: () => {
       ton('klick');
-      if (fehlt) return toast(f.name + ' spielt an einem Tisch ab Level ' + fehlt + '.');
+      if (fehlt) return toast('Für den Tisch von ' + f.name + ' brauchst du ' + fmt(fehlt) + ' Chips.');
       d.schliessen(); tischOeffnen(f.tisch);
-    } }, fehlt ? 'Ab Level ' + fehlt : 'Beitreten'));
+    } }, fehlt ? 'Ab ' + fmt(fehlt) : 'Beitreten'));
   }
   knoepfe.append(el('button', { class: 'knopf gold klein', html: SYM.geschenk + 'Senden', onclick: () => sendenDialog(f, r, neuLaden) }));
   if (f.eigen) knoepfe.append(el('button', { class: 'knopf dunkel klein', title: 'Entfernen', html: SYM.kreuz, onclick: async () => { await api('POST', '/api/freunde/weg', { id: f.id }); neuLaden(); } }));

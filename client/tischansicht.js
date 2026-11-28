@@ -74,7 +74,7 @@ export class TischAnsicht {
 
   status(s) {
     if (s === 'getrennt') toast('Verbindung unterbrochen – verbinde neu …');
-    if (typeof s === 'string' && s.startsWith('level:')) { toast('Dieser Tisch ist erst ab Level ' + s.slice(6) + ' freigeschaltet.'); this.verlassen(true); return; }
+    if (typeof s === 'string' && s.startsWith('chips:')) { toast('Für diesen Tisch brauchst du mindestens ' + fmt(+s.slice(6)) + ' Chips.'); this.verlassen(true); return; }
     if (s === 'woanders') { toast('Du spielst an diesem Tisch in einem anderen Fenster.'); this.verlassen(true); }
   }
 

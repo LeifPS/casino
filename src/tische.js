@@ -20,6 +20,8 @@ export const STUFEN = {
   ],
 };
 export const TISCHE_JE_STUFE = 4;
+// Wer an einen Tisch will, braucht nur genug Chips: Poker den Mindest-Buy-in, Blackjack/Roulette den Mindesteinsatz
+export function mindestChips(spiel, stufe) { return spiel === 'pk' ? stufe.minBuy : stufe.min; }
 export const PLAETZE = { bj: 5, rl: 6, pk: 6 };
 export const NAMEN = { bj: 'Blackjack', rl: 'Roulette', pk: 'Texas Hold\'em' };
 

@@ -1,6 +1,6 @@
 // Casino-Worker: statische Dateien, Konto-API und WebSocket-Weiterleitung an die Tische
 import * as K from './konto.js';
-import { STUFEN, TISCHE_JE_STUFE, tischInfo, CODE_ZEICHEN } from './tische.js';
+import { STUFEN, TISCHE_JE_STUFE, tischInfo, CODE_ZEICHEN, mindestChips } from './tische.js';
 export { Tisch } from './tisch.js';
 
 const antwort = (d, status = 200) => new Response(JSON.stringify(d), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
@@ -57,7 +57,8 @@ export default {
         const b = await body(request);
         if (!STUFEN[b.spiel] || !STUFEN[b.spiel].some((s) => s.id === b.stufe)) return fehler(400, 'stufe');
         const p = await K.kurzprofil(db, id);
-        if (p.level < STUFEN[b.spiel].find((s) => s.id === b.stufe).level) return antwort({ fehler: 'level' });
+        const n1 = mindestChips(b.spiel, STUFEN[b.spiel].find((s) => s.id === b.stufe));
+        if (p.chips < n1) return antwort({ fehler: 'chips', noetig: n1 });
         let code = '';
         for (let v = 0; v < 6; v++) {
           const z = new Uint8Array(5); crypto.getRandomValues(z);
@@ -73,7 +74,8 @@ export default {
         const r = await db.prepare('SELECT spiel, stufe FROM privat WHERE code = ?').bind(code).first();
         if (!r) return antwort({ fehler: 'code' });
         const p = await K.kurzprofil(db, id);
-        if (p.level < STUFEN[r.spiel].find((s) => s.id === r.stufe).level) return antwort({ fehler: 'level', level: STUFEN[r.spiel].find((s) => s.id === r.stufe).level });
+        const n2 = mindestChips(r.spiel, STUFEN[r.spiel].find((s) => s.id === r.stufe));
+        if (p.chips < n2) return antwort({ fehler: 'chips', noetig: n2 });
         return antwort({ id: `${r.spiel}-${r.stufe}-p${code}` });
       }
       if (pfad === '/api/tisch' && m === 'GET') {
@@ -81,7 +83,8 @@ export default {
         const spiel = url.searchParams.get('spiel'), stufe = url.searchParams.get('stufe');
         if (!STUFEN[spiel] || !STUFEN[spiel].some((s) => s.id === stufe)) return fehler(400, 'stufe');
         const p = await K.kurzprofil(db, id);
-        if (p.level < STUFEN[spiel].find((s) => s.id === stufe).level) return fehler(403, 'level');
+        const n3 = mindestChips(spiel, STUFEN[spiel].find((s) => s.id === stufe));
+        if (p.chips < n3) return antwort({ fehler: 'chips', noetig: n3 });
         const infos = await Promise.all(Array.from({ length: TISCHE_JE_STUFE }, (_, i) => {
           const tid = `${spiel}-${stufe}-${i + 1}`;
           return env.TISCH.get(env.TISCH.idFromName(tid)).fetch('https://tisch/info/' + tid).then((r) => r.json()).catch(() => null);
