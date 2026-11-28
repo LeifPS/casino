@@ -212,7 +212,10 @@ export class Hand {
   weiter() {
     const imSpiel = this.imSpiel();
     if (imSpiel.length === 1) return this.abschluss();
-    if (!this.rundeFertig()) {
+    // Höchstens noch einer kann setzen und muss nichts mehr bezahlen: niemand wird mehr gefragt, das Board läuft durch
+    const offen = imSpiel.filter((i) => !this.p[i].allin);
+    const keinerMehr = offen.length === 0 || (offen.length === 1 && this.p[offen[0]].einsatz >= this.hoechster);
+    if (!keinerMehr && !this.rundeFertig()) {
       const n = this.naechsterHandelnder(this.dran < 0 ? this.bbPlatz : this.dran);
       // Nur noch einer kann handeln und muss nichts zahlen → Runde fertig
       if (n >= 0) { this.dran = n; this.ereignisse.push({ t: 'dran', platz: n }); return; }

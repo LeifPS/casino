@@ -39,6 +39,19 @@ for (let n = 0; n < 400; n++) {
   const nachher = pl.reduce((a, s) => a + (s ? s.stack : 0), 0);
   assert.equal(nachher, vorher, 'Chips erhalten');
 }
+// All-in: wenn höchstens einer noch Chips hat und nichts zahlen muss, wird niemand mehr gefragt
+for (let n = 0; n < 500; n++) {
+  const pl = [{ id: 1, stack: 1000 }, { id: 2, stack: 5000 }, { id: 3, stack: 3000 }];
+  const h = new Hand(pl, n % 3, 25, 50);
+  let g = 0;
+  while (!h.fertig && g++ < 50) {
+    const i = h.dran, o = h.optionen(i);
+    const offen = h.imSpiel().filter((j) => !h.p[j].allin);
+    assert.ok(!(offen.length <= 1 && o && o.mitgehen === 0), 'Einzelner Spieler darf nach All-in nicht mehr gefragt werden');
+    h.aktion(i, g === 1 ? 'allin' : (o.mitgehen > 0 ? 'call' : 'check'));
+  }
+  assert.ok(h.fertig && h.board.length === 5, 'Board läuft komplett durch');
+}
 // Heads-up: Button ist Small Blind
 { const pl = [{ id: 1, stack: 1000 }, { id: 2, stack: 1000 }]; const h = new Hand(pl, 0, 10, 20); assert.equal(h.sbPlatz, h.button); assert.equal(h.dran, h.button); }
 // Fold gewinnt Blinds
