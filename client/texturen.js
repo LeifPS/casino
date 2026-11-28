@@ -260,24 +260,74 @@ export const CHIP_WERTE = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 2
 const CHIP_FARBEN = ['#7a8794', '#2e9d4a', '#e98b1a', '#1b1b1b', '#e05a9b', '#7b3fc0', '#d8a51e', '#1a8fa6', '#c62828', '#2e7d32', '#1565c0', '#ef6c00', '#c62828', '#2e9d4a', '#1565c0', '#ef6c00', '#6a1b9a', '#111'];
 export function chipFarbe(w) { const i = CHIP_WERTE.indexOf(w); return CHIP_FARBEN[i < 0 ? 0 : i]; }
 const chipCache = {};
+// Passt zum Blender-Modell: Mittel-Inlay bis 0.60 R, Goldlippe, Rille, Außenring mit 6 Kanten-Einlagen (je 20°, mittig bei 0°, 60°, ...)
+function hell(hex, f) {
+  const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  const m = (x) => Math.max(0, Math.min(255, Math.round(f > 0 ? x + (255 - x) * f : x * (1 + f))));
+  return `rgb(${m(r)},${m(g)},${m(b)})`;
+}
+function koernung(g, w, h, staerke = 0.06) {
+  const d = g.getImageData(0, 0, w, h), a = d.data;
+  for (let i = 0; i < a.length; i += 4) { const n = (Math.random() - 0.5) * 255 * staerke; a[i] += n; a[i + 1] += n; a[i + 2] += n; }
+  g.putImageData(d, 0, 0);
+}
 export function chipTexturen(wert) {
   if (chipCache[wert]) return chipCache[wert];
-  const f = chipFarbe(wert);
-  const [c, g] = canvas(256, 256);
-  g.fillStyle = f; g.fillRect(0, 0, 256, 256);
-  // Kantenmarkierungen
-  g.save(); g.translate(128, 128);
-  for (let i = 0; i < 6; i++) { g.rotate(Math.PI / 3); g.fillStyle = '#f5f5f5'; g.fillRect(-14, -128, 28, 40); }
+  const f = chipFarbe(wert), dunkel = f === '#1b1b1b' || f === '#111';
+  const ein = dunkel ? '#e9e4d6' : '#f7f4ea';
+  const S = 512, M = S / 2, R = S / 2;
+  const [c, g] = canvas(S, S);
+  // Grundfarbe (Ton) mit leichter Körnung
+  g.fillStyle = f; g.fillRect(0, 0, S, S);
+  // Außenring-Einlagen
+  for (let k = 0; k < 6; k++) {
+    const m = k * Math.PI / 3, w = Math.PI / 18;
+    g.beginPath(); g.arc(M, M, R * 1.02, m - w, m + w); g.arc(M, M, R * 0.685, m + w, m - w, true); g.closePath();
+    g.fillStyle = ein; g.fill();
+    // zwei feine Streifen in der Chipfarbe in jeder Einlage
+    g.strokeStyle = f; g.lineWidth = 5;
+    for (const o of [-0.45, 0.45]) { g.beginPath(); g.arc(M, M, R * 0.86, m + o * w - 0.02, m + o * w + 0.02); g.stroke(); }
+  }
+  // kleine Rauten zwischen den Einlagen
+  for (let k = 0; k < 6; k++) {
+    const m = k * Math.PI / 3 + Math.PI / 6, x = M + Math.cos(m) * R * 0.85, y = M + Math.sin(m) * R * 0.85;
+    g.save(); g.translate(x, y); g.rotate(m);
+    g.beginPath(); g.moveTo(-16, 0); g.lineTo(0, -9); g.lineTo(16, 0); g.lineTo(0, 9); g.closePath(); g.fillStyle = hell(f, 0.35); g.fill();
+    g.restore();
+  }
+  // Rille (dunkel) und Goldlippe
+  g.beginPath(); g.arc(M, M, R * 0.69, 0, Math.PI * 2); g.arc(M, M, R * 0.655, 0, Math.PI * 2, true); g.fillStyle = hell(f, -0.55); g.fill('evenodd');
+  g.beginPath(); g.arc(M, M, R * 0.655, 0, Math.PI * 2); g.arc(M, M, R * 0.60, 0, Math.PI * 2, true);
+  const gl = g.createLinearGradient(0, 0, S, S); gl.addColorStop(0, '#fff2b8'); gl.addColorStop(0.45, '#d9a32a'); gl.addColorStop(0.55, '#f6d36b'); gl.addColorStop(1, '#a8700f');
+  g.fillStyle = gl; g.fill('evenodd');
+  // Inlay: heller Grund, Ring in Chipfarbe, Strichkranz und Wert
+  g.beginPath(); g.arc(M, M, R * 0.60, 0, Math.PI * 2); g.fillStyle = ein; g.fill();
+  g.beginPath(); g.arc(M, M, R * 0.53, 0, Math.PI * 2); g.lineWidth = 9; g.strokeStyle = f; g.stroke();
+  g.save(); g.translate(M, M);
+  for (let i = 0; i < 48; i++) { g.rotate(Math.PI / 24); g.fillStyle = hell(f, i % 2 ? 0.25 : -0.1); g.fillRect(-2, -R * 0.495, 4, 12); }
   g.restore();
-  g.beginPath(); g.arc(128, 128, 79, 0, Math.PI * 2); g.fillStyle = '#f3f0e6'; g.fill();
-  g.beginPath(); g.arc(128, 128, 70, 0, Math.PI * 2); g.fillStyle = f; g.fill();
-  g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 3; g.setLineDash([8, 7]); g.beginPath(); g.arc(128, 128, 62, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
-  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  const t = kurz(wert); g.font = `800 ${t.length > 3 ? 54 : 66}px BC`; g.fillText(t, 128, 132);
-  const [c2, g2] = canvas(512, 32);
-  g2.fillStyle = f; g2.fillRect(0, 0, 512, 32);
-  for (let i = 0; i < 6; i++) { g2.fillStyle = '#f5f5f5'; g2.fillRect(i * 512 / 6 + 20, 0, 34, 32); }
+  const t = kurz(wert);
+  g.fillStyle = f; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `800 italic ${t.length > 4 ? 76 : t.length > 3 ? 92 : 112}px BC`;
+  g.lineWidth = 6; g.strokeStyle = 'rgba(0,0,0,.18)'; g.strokeText(t, M, M + 6);
+  g.fillText(t, M, M + 6);
+  koernung(g, S, S, 0.05);
+  // Rand: u = Winkel/360°, Einlagen bei u = k/6
+  const RW = 1024, RH = 64;
+  const [c2, g2] = canvas(RW, RH);
+  g2.fillStyle = f; g2.fillRect(0, 0, RW, RH);
+  for (let k = 0; k <= 6; k++) {
+    const x = k / 6 * RW, w = RW / 18;
+    g2.fillStyle = ein; g2.fillRect(x - w / 2, 0, w, RH);
+    g2.fillStyle = f; g2.fillRect(x - w * 0.28, 0, 4, RH); g2.fillRect(x + w * 0.28 - 4, 0, 4, RH);
+  }
+  // feine Rillen quer und weiche Schattierung oben/unten
+  for (let x = 0; x < RW; x += 6) { g2.fillStyle = 'rgba(0,0,0,.07)'; g2.fillRect(x, 0, 2, RH); }
+  const sg = g2.createLinearGradient(0, 0, 0, RH); sg.addColorStop(0, 'rgba(255,255,255,.18)'); sg.addColorStop(.25, 'rgba(255,255,255,0)'); sg.addColorStop(.75, 'rgba(0,0,0,0)'); sg.addColorStop(1, 'rgba(0,0,0,.2)');
+  g2.fillStyle = sg; g2.fillRect(0, 0, RW, RH);
+  koernung(g2, RW, RH, 0.05);
   const r = { flaeche: textur(c), rand: textur(c2) };
+  r.flaeche.anisotropy = 8; r.rand.anisotropy = 8;
   r.rand.wrapS = THREE.RepeatWrapping;
   chipCache[wert] = r;
   return r;

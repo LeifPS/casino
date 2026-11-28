@@ -35,6 +35,7 @@ export function karte3d(k = -1) {
       mat.map = t.name === 'KarteVorne' ? kartenTextur(k) : kartenTextur(-1);
       mat.color.set('#ffffff'); mat.emissive.set('#ffffff'); mat.emissiveMap = mat.map; mat.emissiveIntensity = 0.22;
       mat.roughness = 0.32; mat.envMapIntensity = 0.7;
+      mat.toneMapped = false; // echte Kartenfarben (sonst wird Rot orange)
       if (t.name === 'KarteVorne') g.userData.vorne = mat;
     }
     const m = new THREE.Mesh(t.geo, mat); m.castShadow = true; m.receiveShadow = true;
@@ -80,7 +81,9 @@ function chipMaterial(wert, teil) {
   if (!chipMats[key]) {
     const t = chipTexturen(wert);
     const base = chipGeo.find((x) => x.name === (teil === 'f' ? 'ChipFlaeche' : 'ChipRand')).mat;
-    const m = base.clone(); m.map = teil === 'f' ? t.flaeche : t.rand; m.color.set('#ffffff'); m.roughness = 0.38; m.metalness = 0.0;
+    // Ton-Chip mit leichter Lackschicht: matter Grund, feiner Glanz obendrauf
+    const m = new THREE.MeshPhysicalMaterial({ map: teil === 'f' ? t.flaeche : t.rand, roughness: 0.55, metalness: 0, clearcoat: 0.45, clearcoatRoughness: 0.35, envMapIntensity: 0.9 });
+    void base;
     chipMats[key] = m;
   }
   return chipMats[key];

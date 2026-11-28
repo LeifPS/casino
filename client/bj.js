@@ -26,7 +26,10 @@ export class BlackjackSpiel {
 
   aufbauen(z) {
     const tisch = modell('blackjacktisch');
-    tisch.traverse((o) => { if (o.isMesh && o.material && o.material.name === 'Filz') { o.material = o.material.clone(); o.material.map = bjFilz(z.tisch.stufe); o.material.color.set('#fff'); o.material.roughness = 0.92; this.filz = o; } });
+    tisch.traverse((o) => { if (o.isMesh && o.material && o.material.name === 'Filz') { o.material = o.material.clone(); o.material.map = bjFilz(z.tisch.stufe); o.material.color.set('#fff'); o.material.roughness = 0.92; this.filz = o; }
+      // Chip-Tablett: dunkles, gebürstetes Metall statt grauem Chrom, damit die Chips leuchten
+      if (o.isMesh && o.material && o.material.name === 'Chrom') { o.material = o.material.clone(); o.material.color.set('#3a3f47'); o.material.metalness = 0.85; o.material.roughness = 0.32; o.receiveShadow = true; }
+    });
     this.b.wurzel.add(tisch);
     for (let p = 0; p < 5; p++) { const q = bjPunkt(p, 1.9); sessel(this.b.wurzel, q.x, -q.y, 0, -0.62).scale.setScalar(0.78); }
     this.rackFuellen();
@@ -50,18 +53,23 @@ export class BlackjackSpiel {
   rackFuellen() {
     const werte = CHIP_WERTE.slice(4, 14);
     const teile = modellTeile('chip');
+    const sk = CHIP_SKALA * 0.8, dicke = 0.0033 * sk;
     werte.forEach((w, k) => {
       const t = chipTexturen(w);
+      // jede Mulde unterschiedlich voll, wie bei einem echten Croupier
+      const n = 14 + ((k * 7) % 9);
       for (const m of teile) {
-        const mat = m.mat.clone(); mat.map = m.name === 'ChipFlaeche' ? t.flaeche : t.rand; mat.color.set('#fff');
-        const inst = new THREE.InstancedMesh(m.geo, mat, 16);
+        const mat = new THREE.MeshPhysicalMaterial({ map: m.name === 'ChipFlaeche' ? t.flaeche : t.rand, roughness: 0.55, clearcoat: 0.45, clearcoatRoughness: 0.35 });
+        const inst = new THREE.InstancedMesh(m.geo, mat, n);
         const d = new THREE.Object3D();
-        for (let i = 0; i < 16; i++) {
-          d.position.set(-0.297 + k * 0.066, H + 0.034, -0.425 - 0.045 + i * 0.0058);
-          d.rotation.set(Math.PI / 2, 0, Math.random() * 6); d.scale.setScalar(CHIP_SKALA * 0.82); d.updateMatrix();
+        for (let i = 0; i < n; i++) {
+          // Chips liegen als ordentliche Rolle hochkant in der Mulde, nur um die eigene Achse leicht verdreht
+          d.position.set(-0.297 + k * 0.066, H + 0.031, -0.425 - 0.048 + i * dicke * 1.02);
+          d.rotation.set(Math.PI / 2 - 0.05, i === n - 1 ? 0 : ((i * 2.399) % 6.283), 0, 'XYZ');
+          d.scale.setScalar(sk); d.updateMatrix();
           inst.setMatrixAt(i, d.matrix);
         }
-        inst.castShadow = true; this.b.wurzel.add(inst);
+        inst.castShadow = true; inst.receiveShadow = true; this.b.wurzel.add(inst);
       }
     });
   }
