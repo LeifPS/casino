@@ -27,5 +27,8 @@ Im Hub meldet sich das Casino automatisch über das Hub-Konto an: Das Spiel frag
 
 `npm run build` (Client bündeln), `npm run dev` (lokal mit wrangler), `npm test`.
 
+## Freunde
+Hub-Freunde kommen automatisch dazu (das Casino fragt den Hub per `{lgh:'freunde'}`), eigene Freunde fügt man per Name oder am Tisch über das Spielerprofil hinzu. Chips senden: ab Level 3, höchstens 10.000 pro Tag (Berliner Tag). Sitzt ein Freund an einem Tisch, kann man über „Beitreten“ direkt dazukommen.
+
 ## Fremde Inhalte
 - Spielkarten: „SVG-cards 1.3“ (Vector Playing Cards, LGPL 2.1), als Bilder in `public/karten/`; Rückseite im LGH-Look selbst gestaltet

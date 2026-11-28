@@ -95,6 +95,7 @@ export class Tisch {
     const sitz = { typ: 'mensch', id: v.sid, name: v.profil.name, av: v.profil.av, level: v.profil.level, chips: v.profil.chips, ws, weg: false };
     if (this.st.vorHinsetzen) { const ok = await this.st.vorHinsetzen(sitz, v); if (!ok) return; }
     this.plaetze[p] = sitz;
+    K.tischSetzen(this.db, v.sid, this.info.id);
     this.senden([{ t: 'kommt', platz: p }]);
     // Begrüßung
     this.botReaktion('hallo', 0.35, 1500 + zufall() * 3000);
@@ -113,6 +114,7 @@ export class Tisch {
   async platzFrei(p) {
     const s = this.plaetze[p]; if (!s) return;
     if (this.st.vorGehen) await this.st.vorGehen(p, s);
+    if (s.typ === 'mensch') K.tischSetzen(this.db, s.id, null);
     this.plaetze[p] = null;
     this.senden([{ t: 'geht', platz: p }]);
   }
@@ -144,6 +146,12 @@ export class Tisch {
       if (m.t === 'hinsetzen') return await this.hinsetzen(ws, m.platz | 0);
       if (m.t === 'aufstehen') return this.aufstehen(ws);
       if (m.t === 'ping') return this.einzeln(ws, { t: 'pong' });
+      if (m.t === 'freund') {
+        // Freund vom Tisch aus hinzufügen (die Kennung bleibt auf dem Server, auch bei Mitspielern ohne Konto)
+        const s = this.plaetze[m.platz | 0]; if (!s || s.id === v.sid) return;
+        const r = await K.freundHinzu(this.db, v.sid, s.id);
+        return this.einzeln(ws, { t: 'hinweis', text: r.ok ? s.name + ' ist jetzt dein Freund.' : 'Das hat nicht geklappt.' });
+      }
       const p = this.platzVon(v.sid);
       await this.st.aktion(p, m, v, ws);
     } catch (e) {

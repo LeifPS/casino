@@ -1,4 +1,5 @@
 // Lobby: Kopfleiste mit Konto, Banner (Turnier, Missionen), Spiele-Kacheln, Stufenwahl
+import { freundeDialog, geschenkePruefen } from './freunde.js';
 import { SYM, spielIcon } from './zeichen.js';
 import { el, fmt, kurz, chips, dialog, toast, dauer, IKON, $, zaehlen } from './ui.js';
 import { konto, beiAenderung, offen, serverJetzt, laden } from './konto.js';
@@ -43,6 +44,7 @@ export function kopfleiste(mitZurueck = null) {
     ik(IKON.turnier, 'Bonus', () => B.tagesbonusDialog(), bBadge),
     ik(IKON.mission, 'Missionen', () => B.missionenDialog(), mBadge),
     ik(IKON.erfolg, 'Erfolge', () => B.erfolgeDialog(), eBadge),
+    ik(SYM.freunde, 'Freunde', () => freundeDialog()),
     ik(IKON.rangliste, 'Ranglisten', () => B.ranglistenDialog()),
     ik(IKON.einstellungen, 'Optionen', () => B.einstellungenDialog()));
   if (mitZurueck) leiste.append(el('button', { class: 'knopf dunkel', style: 'font-size:15px;padding:7px 12px', onclick: mitZurueck }, 'Lobby'));
@@ -56,6 +58,7 @@ export function kopfleiste(mitZurueck = null) {
     if (alteChips !== null && alteChips !== ich.chips && Math.abs(ich.chips - alteChips) > 0) zaehlen(chipsK, alteChips, ich.chips, 800, (n) => chips(n));
     else chipsK.innerHTML = chips(ich.chips);
     alteChips = ich.chips;
+    geschenkePruefen();
     const o = offen(ich);
     mBadge.classList.toggle('versteckt', !o.missionen); mBadge.textContent = o.missionen;
     eBadge.classList.toggle('versteckt', !o.erfolge); eBadge.textContent = o.erfolge;

@@ -203,6 +203,7 @@ export class TischAnsicht {
     const inhalt = el('div', { style: 'text-align:center' }, el('div', { style: 'width:120px;height:120px;margin:0 auto 8px', html: avatarSvg(s.av) }),
       el('div', { class: 'titel', style: 'font-size:28px' }, s.name), el('div', { style: 'color:#b9d4f2;font:600 15px B' }, 'Level ' + s.level),
       el('div', { class: 'titel', style: 'font-size:24px;color:#ffd34d;margin-top:6px', html: chips(s.chips) }));
+    if (!s.ich) inhalt.append(el('button', { class: 'knopf gruen', style: 'margin-top:12px', html: SYM.plus + 'Als Freund hinzufügen', onclick: () => { ton('klick'); this.senden({ t: 'freund', platz: p }); d.schliessen(); } }));
     if (!s.ich) inhalt.append(el('div', { style: 'display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px' },
       REAKTIONEN.slice(0, 6).map((e, i) => el('button', { class: 'knopf dunkel reakt-k', html: e, onclick: () => { this.senden({ t: 'emoji', e: i }); d.schliessen(); } }))));
     const d = dialog({ titel: 'Spieler', inhalt, breite: 360 });

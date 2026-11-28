@@ -21,7 +21,13 @@ export async function schema(db) {
       abgeholt INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (woche, spieler_id))`),
     db.prepare(`CREATE INDEX IF NOT EXISTS turnier_punkte ON turnier (woche, punkte DESC)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS spieler_chips ON spieler (chips DESC)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS freunde (a INTEGER NOT NULL, b INTEGER NOT NULL, erstellt INTEGER, PRIMARY KEY (a, b))`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS geschenke (id INTEGER PRIMARY KEY AUTOINCREMENT, von INTEGER NOT NULL, an INTEGER NOT NULL, betrag INTEGER NOT NULL, zeit INTEGER NOT NULL, gelesen INTEGER NOT NULL DEFAULT 0)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS geschenke_von ON geschenke (von, zeit)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS geschenke_an ON geschenke (an, gelesen)`),
   ]);
+  // neue Spalten (Hub-Name für die Hub-Freunde, aktueller Tisch für "Beitreten")
+  for (const sp of ['hub_name TEXT', 'tisch TEXT', 'tisch_zeit INTEGER']) { try { await db.prepare('ALTER TABLE spieler ADD COLUMN ' + sp).run(); } catch (e) { } }
   schemaOk = true;
 }
 
@@ -158,6 +164,7 @@ export async function hubAnmelden(db, nutzer) {
       .bind('hub', nutzer.id, String(nutzer.anzeige || nutzer.name).slice(0, 16), JSON.stringify(zufallAvatar()), START_CHIPS, t, t).first();
     neu = true;
   }
+  if (nutzer.name) await db.prepare('UPDATE spieler SET hub_name = ? WHERE id = ?').bind(String(nutzer.name).toLowerCase(), r.id).run();
   return { token: await neueSitzung(db, r.id), neu };
 }
 
@@ -194,7 +201,8 @@ export async function ich(db, id) {
     gratis: { ab: p.gratis_ab, betrag: gratisBetrag(level), jetzt: t },
     missionen: m, erfolge, stats,
     turnier: { woche, punkte: tu ? tu.punkte : 0, ende: wocheEnde(woche), preis },
-    einstellungen: json(p.einstellungen, {})
+    einstellungen: json(p.einstellungen, {}),
+    geschenkeNeu: (await db.prepare('SELECT COUNT(*) AS n FROM geschenke WHERE an = ? AND gelesen = 0').bind(id).first()).n
   };
 }
 export function gratisBetrag(level) { return Math.round(1500 * levelFaktor(level) / 100) * 100; }
@@ -333,6 +341,90 @@ export async function gutschrift(db, id, betrag) {
 export async function kurzprofil(db, id) {
   const p = await db.prepare('SELECT id, name, av, chips, xp FROM spieler WHERE id = ?').bind(id).first();
   return p ? { id: p.id, name: p.name, av: json(p.av, {}), chips: p.chips, level: levelAus(p.xp) } : null;
+}
+
+/* ---------- Freunde, Chips senden ---------- */
+export const SENDEN_PRO_TAG = 10000;
+export const SENDEN_AB_LEVEL = 3;
+const BERLIN = 3600;
+function tagBeginn(t) { return Math.floor((t + BERLIN) / TAG) * TAG - BERLIN; }
+export async function tischSetzen(db, id, tisch) {
+  try { await db.prepare('UPDATE spieler SET tisch = ?, tisch_zeit = ? WHERE id = ?').bind(tisch, jetzt(), id).run(); } catch (e) { }
+}
+// Bots wirken wie echte Freunde: mal online, mal nicht (wechselt stündlich), sitzen aber nie an einem Tisch, dem man folgen kann
+function botStatus(b, t) {
+  const h = Math.floor(t / 3600), x = Math.sin((h + 13) * 12.9898 + b.id * 78.233) * 43758.5453;
+  return (x - Math.floor(x)) < 0.45;
+}
+export async function freundeListe(db, id, hubNamen = []) {
+  const t = jetzt();
+  const eigene = (await db.prepare('SELECT b FROM freunde WHERE a = ? UNION SELECT a FROM freunde WHERE b = ?').bind(id, id).all()).results.map((r) => r.b ?? r.a);
+  const namen = (Array.isArray(hubNamen) ? hubNamen : []).filter((n) => typeof n === 'string').slice(0, 200).map((n) => n.toLowerCase());
+  const ids = new Set(eigene.filter((x) => x > 0));
+  const hubIds = new Set();
+  if (namen.length) {
+    const ph = namen.map(() => '?').join(',');
+    for (const r of (await db.prepare(`SELECT id FROM spieler WHERE hub_name IN (${ph})`).bind(...namen).all()).results) { ids.add(r.id); hubIds.add(r.id); }
+  }
+  ids.delete(id);
+  const liste = [];
+  if (ids.size) {
+    const arr = [...ids]; const ph = arr.map(() => '?').join(',');
+    for (const p of (await db.prepare(`SELECT id, name, av, xp, zuletzt, tisch, tisch_zeit FROM spieler WHERE id IN (${ph})`).bind(...arr).all()).results) {
+      const amTisch = p.tisch && t - (p.tisch_zeit || 0) < 6 * 3600;
+      liste.push({ id: p.id, name: p.name, av: json(p.av, {}), level: levelAus(p.xp), online: amTisch || t - (p.zuletzt || 0) < 180, tisch: amTisch ? p.tisch : null, hub: hubIds.has(p.id), eigen: eigene.includes(p.id) });
+    }
+  }
+  for (const b of eigene.filter((x) => x < 0)) {
+    const bot = BOTS[-b - 1]; if (!bot) continue;
+    liste.push({ id: b, name: bot.name, av: bot.av, level: bot.level, online: botStatus(bot, t), tisch: null, hub: false, eigen: true });
+  }
+  liste.sort((a, b) => (b.online - a.online) || (!!b.tisch - !!a.tisch) || a.name.localeCompare(b.name));
+  const heute = await db.prepare('SELECT COALESCE(SUM(betrag), 0) AS s FROM geschenke WHERE von = ? AND zeit >= ?').bind(id, tagBeginn(t)).first();
+  return { freunde: liste, gesendetHeute: heute.s, proTag: SENDEN_PRO_TAG };
+}
+export async function freundHinzu(db, id, ziel) {
+  if (!ziel || ziel === id) return { fehler: 'selbst' };
+  if (ziel < 0 && !BOTS[-ziel - 1]) return { fehler: 'unbekannt' };
+  if (ziel > 0 && !(await db.prepare('SELECT id FROM spieler WHERE id = ?').bind(ziel).first())) return { fehler: 'unbekannt' };
+  await db.prepare('INSERT OR IGNORE INTO freunde (a, b, erstellt) VALUES (?, ?, ?)').bind(id, ziel, jetzt()).run();
+  return { ok: true };
+}
+export async function freundNachName(db, id, name) {
+  name = String(name || '').trim(); if (name.length < 2) return { fehler: 'name' };
+  const p = await db.prepare('SELECT id FROM spieler WHERE (name = ? COLLATE NOCASE OR hub_name = ?) AND id != ? ORDER BY zuletzt DESC LIMIT 1').bind(name, name.toLowerCase(), id).first();
+  if (p) return freundHinzu(db, id, p.id);
+  const b = BOTS.find((x) => x.name.toLowerCase() === name.toLowerCase());
+  if (b) return freundHinzu(db, id, b.id);
+  return { fehler: 'nicht_gefunden' };
+}
+export async function freundWeg(db, id, ziel) {
+  await db.batch([db.prepare('DELETE FROM freunde WHERE a = ? AND b = ?').bind(id, ziel), db.prepare('DELETE FROM freunde WHERE a = ? AND b = ?').bind(ziel, id)]);
+  return { ok: true };
+}
+export async function chipsSenden(db, id, an, betrag) {
+  betrag = Math.floor(+betrag);
+  if (!(betrag >= 100)) return { fehler: 'betrag' };
+  if (!an || an === id) return { fehler: 'empfaenger' };
+  const t = jetzt();
+  const heute = (await db.prepare('SELECT COALESCE(SUM(betrag), 0) AS s FROM geschenke WHERE von = ? AND zeit >= ?').bind(id, tagBeginn(t)).first()).s;
+  if (heute + betrag > SENDEN_PRO_TAG) return { fehler: 'limit', rest: Math.max(0, SENDEN_PRO_TAG - heute) };
+  // gegen "Füttern" mit frischen Zweitkonten: Senden erst ab Level 3
+  const ich = await db.prepare('SELECT xp FROM spieler WHERE id = ?').bind(id).first();
+  if (!ich || levelAus(ich.xp) < SENDEN_AB_LEVEL) return { fehler: 'level', level: SENDEN_AB_LEVEL };
+  if (an > 0 && !(await db.prepare('SELECT id FROM spieler WHERE id = ?').bind(an).first())) return { fehler: 'empfaenger' };
+  if (an < 0 && !BOTS[-an - 1]) return { fehler: 'empfaenger' };
+  const rest = await abbuchen(db, id, betrag);
+  if (rest === null) return { fehler: 'chips' };
+  if (an > 0) await gutschrift(db, an, betrag);
+  await db.prepare('INSERT INTO geschenke (von, an, betrag, zeit) VALUES (?, ?, ?, ?)').bind(id, an, betrag, t).run();
+  return { ok: true, chips: rest, gesendetHeute: heute + betrag };
+}
+// ungelesene Geschenke (werden beim Abholen als gelesen markiert)
+export async function geschenkeAbholen(db, id) {
+  const l = (await db.prepare('SELECT g.id, g.betrag, g.zeit, s.name, s.av FROM geschenke g JOIN spieler s ON s.id = g.von WHERE g.an = ? AND g.gelesen = 0 ORDER BY g.zeit').bind(id).all()).results;
+  if (l.length) await db.prepare('UPDATE geschenke SET gelesen = 1 WHERE an = ? AND gelesen = 0').bind(id).run();
+  return { geschenke: l.map((g) => ({ betrag: g.betrag, zeit: g.zeit, von: g.name, av: json(g.av, {}) })) };
 }
 
 /* Ereignis nach einer Runde: XP, Statistik, Missionen, Turnierpunkte.

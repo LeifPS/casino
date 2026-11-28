@@ -47,6 +47,11 @@ export default {
       if (pfad === '/api/erfolg' && m === 'POST') { const b = await body(request); return antwort(await K.erfolgAbholen(db, id, String(b.id || ''))); }
       if (pfad === '/api/turnier' && m === 'POST') return antwort(await K.turnierAbholen(db, id));
       if (pfad === '/api/ranglisten' && m === 'GET') return antwort(await K.ranglisten(db, id));
+      if (pfad === '/api/freunde' && m === 'POST') { const b = await body(request); return antwort(await K.freundeListe(db, id, b.hub)); }
+      if (pfad === '/api/freunde/hinzu' && m === 'POST') { const b = await body(request); return antwort(await K.freundNachName(db, id, b.name)); }
+      if (pfad === '/api/freunde/weg' && m === 'POST') { const b = await body(request); return antwort(await K.freundWeg(db, id, +b.id | 0)); }
+      if (pfad === '/api/senden' && m === 'POST') { const b = await body(request); return antwort(await K.chipsSenden(db, id, +b.an | 0, b.betrag)); }
+      if (pfad === '/api/geschenke' && m === 'POST') return antwort(await K.geschenkeAbholen(db, id));
       if (pfad === '/api/tisch' && m === 'GET') {
         // Schnellstart: Tisch dieser Stufe wählen, bevorzugt einen, an dem schon echte Spieler sitzen
         const spiel = url.searchParams.get('spiel'), stufe = url.searchParams.get('stufe');

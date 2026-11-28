@@ -20,6 +20,8 @@ export function farbeSvg(f, farbe) { return `<svg viewBox="0 0 100 100"><path d=
 /* ---------- Kleine Symbole ---------- */
 export const SYM = {
   haken: '<svg viewBox="0 0 24 24" class="sym"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" class="sym"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
+  freunde: '<svg viewBox="0 0 32 32"><circle cx="12" cy="11" r="5.5" fill="#c9d9ec"/><path d="M2.5 27c0-6 4.3-9.5 9.5-9.5s9.5 3.5 9.5 9.5z" fill="#c9d9ec"/><circle cx="22.5" cy="12.5" r="4.5" fill="#ffd34d"/><path d="M15.5 27c.4-5 3.3-8 7-8s7 3 7 8z" fill="#ffd34d"/></svg>',
   kreuz: '<svg viewBox="0 0 24 24" class="sym"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
   links: '<svg viewBox="0 0 24 24" class="sym"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   rechts: '<svg viewBox="0 0 24 24" class="sym"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',

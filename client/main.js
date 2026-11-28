@@ -1,4 +1,5 @@
 // Einstieg: Laden, Anmelden (Hub-Konto oder Gast), Lobby, Tische
+import { freundeInit } from './freunde.js';
 import { el, $, toast } from './ui.js';
 import { api, hatSitzung, sitzungSetzen, hubAusweis } from './api.js';
 import { konto, laden, zeitAbgleich } from './konto.js';
@@ -41,6 +42,7 @@ function tischOeffnen(id) {
   musik({ pk: 'poker', bj: 'blackjack', rl: 'roulette' }[id.slice(0, 2)]);
 }
 lobbyInit(tischOeffnen);
+freundeInit(tischOeffnen);
 
 async function start() {
   balken(0.05, 'Lade Tische …');
