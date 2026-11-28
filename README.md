@@ -21,7 +21,7 @@ Die Spiellogik läuft komplett auf dem Server (Karten, Kugel, Auszahlungen), der
 
 ## Konto
 
-Im Hub meldet sich das Casino über das Hub-Konto an (Nachricht `{lgh:'ausweis'}` an den Hub, Prüfung per Service-Binding `HUB`). Solange der Hub das noch nicht kennt, gibt es ein Online-Gastkonto, dessen Schlüssel im Browser liegt (`casino.sitzung`).
+Im Hub meldet sich das Casino automatisch über das Hub-Konto an: Das Spiel fragt den Hub mit `{lgh:"ausweis"}`, bekommt einen Einmal-Schlüssel (2 Minuten gültig) und der Worker prüft ihn per Service-Binding `HUB` beim Hub. Außerhalb des Hubs (oder ohne Hub-Anmeldung) gibt es ein Online-Gastkonto, dessen Schlüssel im Browser liegt (`casino.sitzung`).
 
 ## Entwicklung
 
