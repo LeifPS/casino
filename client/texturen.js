@@ -248,8 +248,21 @@ function kartenBild(k) {
   return kartenBilder[n];
 }
 export function kartenVorladen() {
-  const l = [kartenBild(-1)]; for (let k = 0; k < 52; k++) l.push(kartenBild(k));
-  return Promise.all(l);
+  return Promise.all([kartenBild(-1), document.fonts ? document.fonts.load('800 150px BC').catch(() => { }) : null]);
+}
+// Vorderseite schlicht wie bei Pokerist: großer Wert oben links, darunter die Farbe, großes Farbsymbol unten rechts
+const RANG_TEXT = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+function vorderseite(g, k) {
+  const f = (k / 13) | 0, r = k % 13, rot = f === 1 || f === 2;
+  const farbe = rot ? '#d81f2a' : '#16181d';
+  const gr = g.createLinearGradient(0, 0, 0, KH); gr.addColorStop(0, '#ffffff'); gr.addColorStop(1, '#eef0f3');
+  g.fillStyle = gr; g.fillRect(0, 0, KW, KH);
+  const t = RANG_TEXT[r];
+  g.fillStyle = farbe; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.font = `800 ${t.length > 1 ? 150 : 172}px BC`;
+  g.fillText(t, 104, 178);
+  farbeZeichnen(g, f, 104, 252, 104, farbe);
+  farbeZeichnen(g, f, 262, 420, 250, farbe);
 }
 export function kartenTextur(k) {
   if (k < 0) k = -1;
@@ -258,12 +271,9 @@ export function kartenTextur(k) {
   g.fillStyle = '#ffffff'; g.fillRect(0, 0, KW, KH);
   const t = textur(c);
   t.anisotropy = 8; t.generateMipmaps = true;
-  kartenBild(k).then((im) => {
-    if (im) g.drawImage(im, 0, 0, KW, KH);
-    // feine Kante, damit die Karte auf hellem Filz nicht verschwimmt
-    g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 3; rundRechteck(g, 1.5, 1.5, KW - 3, KH - 3, 22); g.stroke();
-    t.needsUpdate = true;
-  });
+  const rand = () => { g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 3; rundRechteck(g, 1.5, 1.5, KW - 3, KH - 3, 22); g.stroke(); t.needsUpdate = true; };
+  if (k < 0) kartenBild(-1).then((im) => { if (im) g.drawImage(im, 0, 0, KW, KH); rand(); });
+  else (document.fonts ? document.fonts.load('800 150px BC').catch(() => { }) : Promise.resolve()).then(() => { vorderseite(g, k); rand(); });
   kartenCache[k] = t;
   return t;
 }
