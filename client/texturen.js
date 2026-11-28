@@ -2,6 +2,7 @@
 import { THREE } from './szene.js';
 import { KESSEL, ROT } from '../src/spiele/roulette.js';
 import { kurz } from './ui.js';
+import { farbeZeichnen } from './zeichen.js';
 
 function textur(c, srgb = true) {
   const t = new THREE.CanvasTexture(c); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true;
@@ -290,40 +291,42 @@ export function chipTexturen(wert) {
   const ein = dunkel ? '#e9e4d6' : '#f7f4ea';
   const S = 512, M = S / 2, R = S / 2;
   const [c, g] = canvas(S, S);
-  // Grundfarbe (Ton) mit leichter Körnung
+  // Schlichtes Design nach echtem Poker-Chip: Grundfarbe, 6 weiße Kanten-Einlagen mit zwei Strichen,
+  // weißer Ring, Mitte in Chipfarbe mit feinem Linienkranz, Wert zweimal (gegenüber) und die vier Farben
   g.fillStyle = f; g.fillRect(0, 0, S, S);
-  // Außenring-Einlagen
   for (let k = 0; k < 6; k++) {
     const m = k * Math.PI / 3, w = Math.PI / 18;
-    g.beginPath(); g.arc(M, M, R * 1.02, m - w, m + w); g.arc(M, M, R * 0.685, m + w, m - w, true); g.closePath();
+    g.beginPath(); g.arc(M, M, R * 1.02, m - w, m + w); g.arc(M, M, R * 0.69, m + w, m - w, true); g.closePath();
     g.fillStyle = ein; g.fill();
-    // zwei feine Streifen in der Chipfarbe in jeder Einlage
-    g.strokeStyle = f; g.lineWidth = 5;
-    for (const o of [-0.45, 0.45]) { g.beginPath(); g.arc(M, M, R * 0.86, m + o * w - 0.02, m + o * w + 0.02); g.stroke(); }
-  }
-  // kleine Rauten zwischen den Einlagen
-  for (let k = 0; k < 6; k++) {
-    const m = k * Math.PI / 3 + Math.PI / 6, x = M + Math.cos(m) * R * 0.85, y = M + Math.sin(m) * R * 0.85;
-    g.save(); g.translate(x, y); g.rotate(m);
-    g.beginPath(); g.moveTo(-16, 0); g.lineTo(0, -9); g.lineTo(16, 0); g.lineTo(0, 9); g.closePath(); g.fillStyle = hell(f, 0.35); g.fill();
+    // zwei kurze Striche in Chipfarbe am äußeren Rand der Einlage
+    g.save(); g.translate(M, M); g.rotate(m);
+    g.fillStyle = f;
+    for (const o of [-0.45, 0.45]) { g.save(); g.rotate(o * w); g.fillRect(R * 0.9, -3.5, R * 0.14, 7); g.restore(); }
     g.restore();
   }
-  // Rille (dunkel) und Goldlippe
-  g.beginPath(); g.arc(M, M, R * 0.69, 0, Math.PI * 2); g.arc(M, M, R * 0.655, 0, Math.PI * 2, true); g.fillStyle = hell(f, -0.55); g.fill('evenodd');
-  g.beginPath(); g.arc(M, M, R * 0.655, 0, Math.PI * 2); g.arc(M, M, R * 0.60, 0, Math.PI * 2, true);
-  const gl = g.createLinearGradient(0, 0, S, S); gl.addColorStop(0, '#fff2b8'); gl.addColorStop(0.45, '#d9a32a'); gl.addColorStop(0.55, '#f6d36b'); gl.addColorStop(1, '#a8700f');
-  g.fillStyle = gl; g.fill('evenodd');
-  // Inlay: heller Grund, Ring in Chipfarbe, Strichkranz und Wert
-  g.beginPath(); g.arc(M, M, R * 0.60, 0, Math.PI * 2); g.fillStyle = ein; g.fill();
-  g.beginPath(); g.arc(M, M, R * 0.53, 0, Math.PI * 2); g.lineWidth = 9; g.strokeStyle = f; g.stroke();
+  // weißer Ring (Rille und Lippe des Modells)
+  g.beginPath(); g.arc(M, M, R * 0.695, 0, Math.PI * 2); g.arc(M, M, R * 0.6, 0, Math.PI * 2, true); g.fillStyle = ein; g.fill('evenodd');
+  // Mitte in Chipfarbe, feine helle Linie mit kleinen Zacken
+  g.beginPath(); g.arc(M, M, R * 0.6, 0, Math.PI * 2); g.fillStyle = f; g.fill();
+  const linie = dunkel ? 'rgba(255,255,255,.75)' : 'rgba(255,255,255,.85)';
+  g.strokeStyle = linie; g.lineWidth = 3;
+  g.beginPath(); g.arc(M, M, R * 0.52, 0, Math.PI * 2); g.stroke();
   g.save(); g.translate(M, M);
-  for (let i = 0; i < 48; i++) { g.rotate(Math.PI / 24); g.fillStyle = hell(f, i % 2 ? 0.25 : -0.1); g.fillRect(-2, -R * 0.495, 4, 12); }
+  for (let i = 0; i < 16; i++) { g.rotate(Math.PI / 8); g.beginPath(); g.moveTo(-7, -R * 0.52); g.lineTo(0, -R * 0.56); g.lineTo(7, -R * 0.52); g.stroke(); }
   g.restore();
+  // vier Farben im Kreuz
+  const fs = 46, d = R * 0.15;
+  farbeZeichnen(g, 0, M - d, M - d, fs, '#ffffff');
+  farbeZeichnen(g, 1, M + d, M - d, fs, dunkel ? '#e53935' : '#ffffff');
+  farbeZeichnen(g, 2, M - d, M + d, fs, dunkel ? '#e53935' : '#ffffff');
+  farbeZeichnen(g, 3, M + d, M + d, fs, '#ffffff');
+  // Wert zweimal, links und rechts (rechts um 180° gedreht)
   const t = kurz(wert);
-  g.fillStyle = f; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = `800 italic ${t.length > 4 ? 76 : t.length > 3 ? 92 : 112}px BC`;
-  g.lineWidth = 6; g.strokeStyle = 'rgba(0,0,0,.18)'; g.strokeText(t, M, M + 6);
-  g.fillText(t, M, M + 6);
+  g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `800 ${t.length > 4 ? 40 : t.length > 3 ? 46 : 54}px BC`;
+  for (const [x, rot] of [[M - R * 0.385, Math.PI / 2], [M + R * 0.385, -Math.PI / 2]]) {
+    g.save(); g.translate(x, M); g.rotate(rot); g.fillText(t, 0, 2); g.restore();
+  }
   koernung(g, S, S, 0.05);
   // Rand: u = Winkel/360°, Einlagen bei u = k/6
   const RW = 1024, RH = 64;
