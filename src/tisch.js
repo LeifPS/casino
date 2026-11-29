@@ -88,6 +88,13 @@ export class Tisch {
   async hinsetzen(ws, wunsch) {
     const v = this.verb.get(ws); if (!v) return;
     if (this.platzVon(v.sid) >= 0) return;
+    // nie zwei Hinsetz-Vorgänge derselben Person gleichzeitig (sonst doppelter Buy-in, ein Stack ginge verloren)
+    this.setztSich = this.setztSich || new Set();
+    if (this.setztSich.has(v.sid)) return;
+    this.setztSich.add(v.sid);
+    try { await this.hinsetzenSicher(ws, v, wunsch); } finally { this.setztSich.delete(v.sid); }
+  }
+  async hinsetzenSicher(ws, v, wunsch) {
     let p = wunsch >= 0 && wunsch < this.plaetze.length && !this.plaetze[wunsch] ? wunsch : -1;
     if (p < 0) {
       const frei = this.plaetze.map((s, i) => (s ? -1 : i)).filter((i) => i >= 0);
@@ -97,6 +104,15 @@ export class Tisch {
     if (p < 0) return this.einzeln(ws, { t: 'hinweis', text: 'Der Tisch ist voll – du schaust zu, bis ein Platz frei wird.' });
     const sitz = { typ: 'mensch', id: v.sid, name: v.profil.name, av: v.profil.av, level: v.profil.level, chips: v.profil.chips, land: v.land, ws, weg: false };
     if (this.st.vorHinsetzen) { const ok = await this.st.vorHinsetzen(sitz, v); if (!ok) return; }
+    // während des Einkaufs belegt? anderen freien Platz nehmen oder den Einkauf zurückbuchen
+    if (this.plaetze[p] || this.platzVon(v.sid) >= 0) {
+      const frei = this.plaetze.findIndex((x) => !x);
+      if (frei < 0 || this.platzVon(v.sid) >= 0) {
+        if (sitz.stack > 0) { await K.gutschrift(this.db, v.sid, sitz.stack); const alt = this.plaetze[this.platzVon(v.sid)]; this.offenSetzen(v.sid, alt ? (alt.stack ?? 0) : 0); }
+        return this.einzeln(ws, { t: 'hinweis', text: 'Der Platz wurde gerade besetzt – deine Chips sind zurück auf dem Konto.' });
+      }
+      p = frei;
+    }
     this.plaetze[p] = sitz;
     K.tischSetzen(this.db, v.sid, this.info.id);
     this.senden([{ t: 'kommt', platz: p }]);

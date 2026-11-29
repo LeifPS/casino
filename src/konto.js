@@ -25,6 +25,8 @@ export async function schema(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS geschenke (id INTEGER PRIMARY KEY AUTOINCREMENT, von INTEGER NOT NULL, an INTEGER NOT NULL, betrag INTEGER NOT NULL, zeit INTEGER NOT NULL, gelesen INTEGER NOT NULL DEFAULT 0)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS geschenke_von ON geschenke (von, zeit)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS geschenke_an ON geschenke (an, gelesen)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS buchungen (id INTEGER PRIMARY KEY AUTOINCREMENT, spieler INTEGER NOT NULL, betrag INTEGER NOT NULL, rest INTEGER, zeit INTEGER NOT NULL)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS buchungen_spieler ON buchungen (spieler, zeit)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS privat (code TEXT PRIMARY KEY, spiel TEXT NOT NULL, stufe TEXT NOT NULL, von INTEGER, erstellt INTEGER)`),
   ]);
   // neue Spalten (Hub-Name für die Hub-Freunde, aktueller Tisch für "Beitreten")
@@ -329,14 +331,23 @@ export async function ranglisten(db, id) {
 }
 
 /* ---------- Chips buchen (von den Tischen aufgerufen) ---------- */
+// Kontobuch: jede Buchung wird kurz protokolliert (14 Tage), damit sich verschwundene Chips nachvollziehen lassen
+async function buchen(db, id, betrag, rest) {
+  try {
+    await db.prepare('INSERT INTO buchungen (spieler, betrag, rest, zeit) VALUES (?, ?, ?, ?)').bind(id, betrag, rest, jetzt()).run();
+    if (Math.random() < 0.01) await db.prepare('DELETE FROM buchungen WHERE zeit < ?').bind(jetzt() - 14 * TAG).run();
+  } catch (e) { }
+}
 export async function abbuchen(db, id, betrag) {
   if (!(betrag > 0)) return null;
   const r = await db.prepare('UPDATE spieler SET chips = chips - ? WHERE id = ? AND chips >= ? RETURNING chips').bind(betrag, id, betrag).first();
+  if (r) await buchen(db, id, -betrag, r.chips);
   return r ? r.chips : null;
 }
 export async function gutschrift(db, id, betrag) {
   if (!(betrag > 0)) return null;
   const r = await db.prepare('UPDATE spieler SET chips = chips + ? WHERE id = ? RETURNING chips').bind(betrag, id).first();
+  if (r) await buchen(db, id, betrag, r.chips);
   return r ? r.chips : null;
 }
 export async function kurzprofil(db, id) {
