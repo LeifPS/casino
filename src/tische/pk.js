@@ -18,6 +18,8 @@ export class PokerSteuerung {
   // Bots kaufen sich ein wie Menschen: nie mehr als das Maximum, oft genau das Maximum, sonst unterschiedlich viel
   botChips(b) {
     const { minBuy: mi, maxBuy: ma, bb } = this.s, r = zufall();
+    // manche spielen schon länger und haben gewonnen: Stack über dem Maximum
+    if (r > 0.86) return Math.round(ma * (1.1 + zufall() * 1.6) / bb) * bb;
     const v = r < 0.42 ? ma : r < 0.72 ? mi + zufall() * (ma - mi) : r < 0.86 ? mi * (1 + zufall() * 0.35) : ma * (0.5 + zufall() * 0.45);
     return Math.min(ma, Math.max(mi, Math.round(v / bb) * bb));
   }
@@ -59,7 +61,8 @@ export class PokerSteuerung {
     this.t.anSpieler(s.id, { t: 'ausgezahlt', betrag: stack });
   }
 
-  start() { if (!this.laeuft) { this.laeuft = true; this.ablauf().catch((e) => { this.laeuft = false; }); } }
+  // Kommt der erste Mensch an einen ruhenden Tisch, läuft dort schon eine Hand der anderen (er steigt in der nächsten ein)
+  start() { if (!this.laeuft) { this.laeuft = true; this.ersteHand = true; this.ablauf().catch((e) => { this.laeuft = false; }); } }
 
   snapshot(sid, ich) {
     const h = this.hand;
@@ -93,6 +96,8 @@ export class PokerSteuerung {
       // Bots auffüllen, damit immer gespielt wird
       if (this.t.plaetze.filter(Boolean).length < 3) this.t.botsAuffuellen();
       for (const s of this.t.plaetze) if (s && s.stack === undefined) s.stack = s.chips;
+      // erste Hand an einem ruhenden Tisch: genug Mitspieler sitzen schon da
+      if (this.ersteHand && !this.t.info.privat) { for (let k = 0; k < 4 && this.t.plaetze.filter((s) => s && s.typ === 'bot').length < 3; k++) this.t.botsAuffuellen(true); for (const s of this.t.plaetze) if (s && s.stack === undefined) s.stack = s.chips; }
       const bereit = this.t.plaetze.filter((s) => s && s.stack > 0 && !s.sitzAus && !(s.typ === 'mensch' && s.weg));
       if (bereit.length < 2) { await schlaf(1500); continue; }
       await this.spieleHand();
@@ -100,21 +105,35 @@ export class PokerSteuerung {
     }
   }
 
+  spieleHandNormal() { return this.spieleHand(); }
   async spieleHand() {
     this.zeigen = {}; this.evIdx = 0; this.handNr++;
-    const plaetze = this.t.plaetze.map((s) => (s && !(s.typ === 'mensch' && s.weg) ? s : null));
+    const vorspulen = this.ersteHand; this.ersteHand = false;
+    const plaetze = this.t.plaetze.map((s) => (s && !(s.typ === 'mensch' && (s.weg || vorspulen)) ? s : null));
+    if (vorspulen && plaetze.filter(Boolean).length < 2) return this.spieleHandNormal();
     for (const s of plaetze) if (s) s.sitzAus = !!s.sitzAus || s.stack <= 0;
     this.hand = new Hand(plaetze, (this.button + 1) % plaetze.length, this.s.sb, this.s.bb);
     this.button = this.hand.button;
-    this.sync();
-    this.t.senden([{ t: 'neueHand' }, ...this.neueEreignisse()]);
-    await schlaf(1400);
+    if (vorspulen) {
+      // schon ein paar Züge gespielt, bevor man dazukommt: man sieht die Hand mittendrin
+      const h0 = this.hand; let n = zufallInt(9);
+      while (n-- > 0 && !h0.fertig && h0.dran >= 0) { const s = this.t.plaetze[h0.dran]; const e = (s && botEntscheidung(h0, h0.dran, s.pers)) || { typ: 'fold' }; h0.aktion(h0.dran, e.typ, e.auf || 0); }
+      this.evIdx = h0.ereignisse.length;
+      this.sync();
+      this.t.senden([]);
+      await schlaf(600);
+    } else {
+      this.sync();
+      this.t.senden([{ t: 'neueHand' }, ...this.neueEreignisse()]);
+      await schlaf(1400);
+    }
     const h = this.hand;
     while (!h.fertig) {
       const p = h.dran; const s = this.t.plaetze[p];
       let a;
       if (!s || s.typ === 'bot') {
-        this.ende = 0; this.t.senden([]);
+        // Auch bei Mitspielern läuft die Zug-Uhr um den Kopf
+        this.ende = Date.now() + ZUG_ZEIT; this.t.senden([{ t: 'dran', platz: p }]);
         const o = h.optionen(p);
         // Bedenkzeit wie bei Menschen: je nach Tempo, große Entscheidungen dauern länger, manchmal sehr lange
         const gross = o && (o.mitgehen > h.bb * 6 || o.mitgehen > (s?.stack || 0) * 0.3);

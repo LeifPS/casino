@@ -28,7 +28,7 @@ export class RouletteSteuerung {
   }
   summe(p) { return (this.wetten[p] || []).reduce((a, w) => a + w.b, 0); }
 
-  start() { if (!this.laeuft) { this.laeuft = true; this.ablauf().catch(() => { this.laeuft = false; }); } }
+  start() { if (!this.laeuft) { this.laeuft = true; this.ersteRunde = true; this.ablauf().catch(() => { this.laeuft = false; }); } }
 
   snapshot(sid, ich) {
     return {
@@ -43,13 +43,15 @@ export class RouletteSteuerung {
       if (!this.t.menschen().length) { this.laeuft = false; this.phase = 'warten'; this.t.senden([]); return; }
       // Wetten
       this.phase = 'wetten'; this.wetten = {}; this.gewinne = null; this.ergebnis = null; this.dreh = null; this.bereit = {};
-      this.ende = Date.now() + WETT_ZEIT;
+      const mitten = this.ersteRunde; this.ersteRunde = false;
+      const dauer = mitten ? WETT_ZEIT * (0.4 + zufall() * 0.45) : WETT_ZEIT;
+      this.ende = Date.now() + dauer;
       this.t.senden([{ t: 'wetten' }]);
       for (let i = 0; i < this.t.plaetze.length; i++) {
         const s = this.t.plaetze[i];
         if (s && s.typ === 'bot' && zufall() < 0.55 + s.pers.locker * 0.45) {
           const n = 1 + zufallInt(s.pers.risiko > 0.6 ? 3 : 2);
-          for (let k = 0; k < n; k++) setTimeout(() => this.botSetzt(i), 1500 + zufall() * (WETT_ZEIT - 6000));
+          for (let k = 0; k < n; k++) { if (mitten && k === 0 && zufall() < 0.6) this.botSetzt(i); else setTimeout(() => this.botSetzt(i), 600 + zufall() * Math.max(1500, dauer - 5000)); }
         }
       }
       while (Date.now() < this.ende) {

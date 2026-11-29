@@ -29,7 +29,7 @@ export class BlackjackSteuerung {
     delete this.r[p];
   }
 
-  start() { if (!this.laeuft) { this.laeuft = true; this.ablauf().catch(() => { this.laeuft = false; }); } }
+  start() { if (!this.laeuft) { this.laeuft = true; this.ersteRunde = true; this.ablauf().catch(() => { this.laeuft = false; }); } }
   pause() { }
 
   snapshot(sid, ich) {
@@ -68,13 +68,17 @@ export class BlackjackSteuerung {
   async wettrunde() {
     this.phase = 'wetten'; this.r = {}; this.croupier = []; this.verdeckt = true; this.dran = null;
     if (this.schuh.karten.length < this.schuh.schnitt) { this.schuh = R.neuerSchuh(); this.mischen = true; }
-    this.ende = Date.now() + WETT_ZEIT;
+    // Kommt man an einen ruhenden Tisch, läuft die Setzzeit schon und manche haben bereits gesetzt
+    const mitten = this.ersteRunde; this.ersteRunde = false;
+    const dauer = mitten ? WETT_ZEIT * (0.45 + zufall() * 0.4) : WETT_ZEIT;
+    this.ende = Date.now() + dauer;
+    for (let i = 0; i < this.t.plaetze.length; i++) { const s = this.t.plaetze[i]; if (mitten && s && s.typ === 'bot' && zufall() < 0.5) this.botSetzt(i); }
     this.t.senden([{ t: 'wetten' }]);
     this.mischen = false;
     // Bots setzen nach und nach
     for (let i = 0; i < this.t.plaetze.length; i++) {
       const s = this.t.plaetze[i];
-      if (s && s.typ === 'bot') setTimeout(() => this.botSetzt(i), 900 + zufall() * 6000);
+      if (s && s.typ === 'bot' && !(this.r[i] && this.r[i].haupt)) setTimeout(() => this.botSetzt(i), 600 + zufall() * Math.max(1500, dauer - 6000));
     }
     while (Date.now() < this.ende) {
       await schlaf(250);
