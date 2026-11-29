@@ -16,10 +16,10 @@ export class PokerSteuerung {
   freiLassen() { return 1; }
   mindestChips() { return this.s.maxBuy; }
   // Bots kaufen sich ein wie Menschen: nie mehr als das Maximum, oft genau das Maximum, sonst unterschiedlich viel
-  botChips(b) {
+  // schonDa: Bot saß schon vor dem Öffnen des Tisches da und hat evtl. schon gewonnen; neue Bots nie über dem Maximum
+  botChips(b, schonDa = false) {
     const { minBuy: mi, maxBuy: ma, bb } = this.s, r = zufall();
-    // manche spielen schon länger und haben gewonnen: Stack über dem Maximum
-    if (r > 0.86) return Math.round(ma * (1.1 + zufall() * 1.6) / bb) * bb;
+    if (schonDa && r > 0.75) return Math.round(ma * (1.1 + zufall() * 1.6) / bb) * bb;
     const v = r < 0.42 ? ma : r < 0.72 ? mi + zufall() * (ma - mi) : r < 0.86 ? mi * (1 + zufall() * 0.35) : ma * (0.5 + zufall() * 0.45);
     return Math.min(ma, Math.max(mi, Math.round(v / bb) * bb));
   }

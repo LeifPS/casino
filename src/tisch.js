@@ -217,12 +217,12 @@ export class Tisch {
     const t = setTimeout(() => { if (this.plaetze[platz] && this.plaetze[platz].typ === 'bot') this.alle({ t: 'emoji', platz, e }); }, verz);
     this.botTimer.push(t);
   }
-  neuerBot(p) {
+  neuerBot(p, schonDa = false) {
     if (this.info.privat) return null;
     const belegt = new Set(this.plaetze.filter(Boolean).map((s) => s.id));
     const b = freierBot(belegt, this.st.mindestChips ? this.st.mindestChips() : 0);
     if (!b) return;
-    const chips = this.st.botChips ? this.st.botChips(b) : Math.round(b.basisChips * (0.6 + zufall() * 0.8) / 100) * 100;
+    const chips = this.st.botChips ? this.st.botChips(b, schonDa) : Math.round(b.basisChips * (0.6 + zufall() * 0.8) / 100) * 100;
     this.plaetze[p] = { typ: 'bot', id: b.id, name: b.name, av: b.av, level: b.level, land: b.land, chips, pers: persKopie(b) };
     return this.plaetze[p];
   }
@@ -237,7 +237,7 @@ export class Tisch {
       const frei = this.plaetze.map((s, i) => (s ? -1 : i)).filter((i) => i >= 0);
       if (frei.length <= (this.st.freiLassen ? this.st.freiLassen() : 1)) break;
       const p = frei[zufallInt(frei.length)];
-      if (this.neuerBot(p)) { evs.push({ t: 'kommt', platz: p }); if (!still) this.botReaktion('hallo', 0.4, 2000, p); }
+      if (this.neuerBot(p, still)) { evs.push({ t: 'kommt', platz: p }); if (!still) this.botReaktion('hallo', 0.4, 2000, p); }
     }
     if (evs.length && !still) this.senden(evs);
   }
