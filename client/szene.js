@@ -145,7 +145,9 @@ export class Buehne {
     const hoch = h > w * 1.05;
     const neigung = THREE.MathUtils.degToRad(hoch ? Math.min(f.neigung + 12, 72) : f.neigung);
     k.fov = hoch ? 40 : 32; k.updateProjectionMatrix();
-    const nutzH = Math.max(0.3, (h - f.oben - f.unten) / h);
+    // auf flachen Bildschirmen (Handy quer) nicht so viel Platz für Kopf-/Fußleiste reservieren, sonst wird der Tisch winzig
+    const oben = Math.min(f.oben, h * 0.1), unten = Math.min(f.unten, h * 0.19);
+    const nutzH = Math.max(0.3, (h - oben - unten) / h);
     const vfov = THREE.MathUtils.degToRad(k.fov);
     const hfov = 2 * Math.atan(Math.tan(vfov / 2) * k.aspect);
     // benötigte Entfernung für Breite und (geneigte) Tiefe
@@ -154,7 +156,7 @@ export class Buehne {
     const dT = (tiefeSicht / 2) / Math.tan(vfov * nutzH / 2) * 1.04;
     const d = Math.max(dB, dT);
     // Mitte leicht verschieben, damit der Tisch zwischen den Leisten sitzt
-    const versatz = ((f.unten - f.oben) / h) * Math.tan(vfov / 2) * d;
+    const versatz = ((unten - oben) / h) * Math.tan(vfov / 2) * d;
     const dir = new THREE.Vector3(0, Math.sin(neigung), Math.cos(neigung));
     k.position.copy(f.mitte).addScaledVector(dir, d);
     k.lookAt(f.mitte);
@@ -172,6 +174,7 @@ export class Buehne {
     for (const a of this.anker) {
       const s = this.bildschirm(typeof a.pos === 'function' ? a.pos() : a.pos);
       a.el.style.left = (s.x + a.versatz[0]) + 'px'; a.el.style.top = (s.y + a.versatz[1]) + 'px';
+      if (a.anpassen) a.anpassen(a, s.x + a.versatz[0], s.y + a.versatz[1]);
     }
   }
   treffer(ev, objekte) {

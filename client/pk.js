@@ -35,7 +35,9 @@ export class PokerSpiel {
     this.button = dealerButton(); this.button.position.copy(V(0, 0, 0.004)); this.b.wurzel.add(this.button);
     this.topf = new ChipStapel(this.b.wurzel, TOPF, { spalten: 12, maxChips: 40 });
     this.topfLabel = el('div', { class: 'board-info versteckt' });
-    this.b.anheften(this.topfLabel, V(0, -0.2, 0.0), [0, 26]);
+    const ta = this.b.anheften(this.topfLabel, V(0, -0.2, 0.0), [0, 26]);
+    // auf kleinen Bildschirmen würde die Pot-Anzeige die eigenen Karten verdecken: dann nach links ausweichen
+    ta.anpassen = (a, x, y) => this.topfAusweichen(x, y);
     this.handLabel = el('div', { class: 'hand-name versteckt' });
     this.b.anheften(this.handLabel, () => V(0.19, -0.5, 0.02));
     this.labels = {};
@@ -93,6 +95,25 @@ export class PokerSpiel {
 
   zustand(z, ev, erst) { this.ablauf = this.ablauf.then(() => this.verarbeiten(z, ev, erst)).catch((e) => console.error(e)); }
 
+  topfAusweichen(x, y) {
+    const el = this.topfLabel; if (el.classList.contains('versteckt')) return;
+    const meine = (this.a.z && this.karten[this.a.z.ich]) || [];
+    if (!meine.length) return;
+    const w = el.offsetWidth, h = el.offsetHeight, rand = 6;
+    const box = new THREE.Box3(), ecke = new THREE.Vector3();
+    let l = Infinity, o = Infinity, u = -Infinity;
+    for (const c of meine) {
+      if (!c || !c.parent) continue;
+      box.setFromObject(c);
+      for (let k = 0; k < 8; k++) {
+        ecke.set(k & 1 ? box.max.x : box.min.x, k & 2 ? box.max.y : box.min.y, k & 4 ? box.max.z : box.min.z);
+        const s = this.b.bildschirm(ecke); l = Math.min(l, s.x); o = Math.min(o, s.y); u = Math.max(u, s.y);
+      }
+    }
+    if (l === Infinity) return;
+    const ueberlappt = x + w / 2 + rand > l && y + h / 2 + rand > o && y - h / 2 - rand < u;
+    if (ueberlappt) el.style.left = (l - rand - w / 2) + 'px';
+  }
   kartenOrt(p, i) {
     const d = this.a.anzeigePlatz(p);
     const k = KARTEN[d];
